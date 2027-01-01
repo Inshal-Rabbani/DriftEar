@@ -33,11 +33,11 @@ The [worker](worker.mjs) runs the same model as the benchmark. [Plotting](plot.m
 
 ## Real machine recordings
 
-[**Explore the interactive dashboard ↗**](https://inshal-rabbani.github.io/DriftEar/results.html) · [Methods and results](RESULTS.md) · [Clip predictions](recordings.csv)
+[**Explore the interactive dashboard ↗**](https://inshal-rabbani.github.io/DriftEar/results.html?v=498af05) · [Methods and results](RESULTS.md) · [Clip predictions](recordings.csv)
 
 The default detector classified **4,927 of 10,868 clips correctly (45.33%)** when an event counted as a fault alarm. Always predicting “anomalous” would score 50.32%. DriftEar flags changes worth listening to. These results show that using those flags to diagnose faults is unreliable.
 
-[![Alarm rates by machine type on real recordings](real_audio.png)](https://inshal-rabbani.github.io/DriftEar/results.html)
+[![Alarm rates by machine type on real recordings](real_audio.png)](https://inshal-rabbani.github.io/DriftEar/results.html?v=498af05)
 
 The default setup caught **54.7% of anomalies** and flagged **64.1% of normal recordings**. The test covers 23 machine IDs from [MIMII and ToyADMOS](https://zenodo.org/records/3678171). Each recording has a single label. The exact timing of a change cannot be evaluated here.
 

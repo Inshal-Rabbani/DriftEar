@@ -1,6 +1,6 @@
 # Can DriftEar identify machine faults?
 
-[Explore the results](https://inshal-rabbani.github.io/DriftEar/results.html) · [Per-clip predictions](recordings.csv) · [All 72 comparisons](real_metrics.csv) · [Run the test again](#reproduce-the-results)
+[Explore the results](https://inshal-rabbani.github.io/DriftEar/results.html?v=498af05) · [Per-clip predictions](recordings.csv) · [All 72 comparisons](real_metrics.csv) · [Run the test again](#reproduce-the-results)
 
 The default detector classified **4,927 of 10,868 clips correctly (45.33%)** when an event counted as a fault alarm. Always predicting “anomalous” would score 50.32%. DriftEar flags changes worth listening to. These results show that using those flags to diagnose faults is unreliable.
 
@@ -102,7 +102,7 @@ python visualize.py
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the local dashboard](http://localhost:8000/results.html). [visualize.py](visualize.py) uses pandas, NumPy and scikit-learn to independently check all metric rows against the filenames and predictions. Matplotlib makes the overview figure. The browser reads the generated [evaluation data](evaluation.json) locally. To regenerate the prediction and summary files intentionally, use `python summarize_audio.py --scores ../clip-scores --write` before rebuilding the charts.
+Open [the local dashboard](http://localhost:8000/results.html?v=498af05). [visualize.py](visualize.py) uses pandas, NumPy and scikit-learn to independently check all metric rows against the filenames and predictions. Matplotlib makes the overview figure. The browser reads the generated [evaluation data](evaluation.json) locally. To regenerate the prediction and summary files intentionally, use `python summarize_audio.py --scores ../clip-scores --write` before rebuilding the charts.
 
 For an optional browser check, install Playwright with `python -m pip install playwright==1.55.0`, then run `python check_dashboard.py` with Chrome or Chromium installed. This exercises all 72 selections, checks confusion counts and accuracy, and tests three screen widths.
 
