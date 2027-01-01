@@ -34,9 +34,12 @@ def download(machine, cache):
                 f'https://zenodo.org/api/records/3678171/files/{archive.name}/content']
         for url in urls:
             print('Fetching', url, flush=True)
-            result = subprocess.run(['curl', '-fsSL', '--retry', '2', '--connect-timeout', '25',
+            result = subprocess.run(['curl', '-fsSL', '--retry', '3', '--retry-delay', '45',
+                                     '--retry-max-time', '210', '--connect-timeout', '25',
                                      '--speed-limit', '1000', '--speed-time', '90',
-                                     '--max-time', '900', '-o', str(tmp), url])
+                                     '--max-time', '1800', '--write-out',
+                                     'HTTP %{http_code}, %{size_download} bytes, %{time_total} s\n',
+                                     '-o', str(tmp), url])
             if result.returncode == 0 and zipfile.is_zipfile(tmp):
                 break
         else:
