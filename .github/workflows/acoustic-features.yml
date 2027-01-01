@@ -1,0 +1,41 @@
+name: Prepare DCASE features
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/acoustic-features.yml']
+  workflow_dispatch:
+    inputs:
+      machines:
+        description: 'Machine types (JSON array)'
+        required: true
+        default: '["ToyConveyor","ToyCar","fan","pump","slider","valve"]'
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        machine: ${{ fromJSON(inputs.machines || '["ToyConveyor","ToyCar","fan","pump","slider","valve"]') }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify the source and compute spectral descriptors
+        env:
+          MACHINE: ${{ matrix.machine }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install numpy==2.3.5 scipy==1.17.0
+          python -u deep_features.py "$MACHINE" --cache "$RUNNER_TEMP/dcase"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: descriptors-${{ matrix.machine }}
+          path: features/*.npz
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
