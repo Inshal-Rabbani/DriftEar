@@ -142,8 +142,105 @@ def test_neural(browser, origin, width):
 
 
 
+def test_import(browser, origin, width):
+    """Run on generated noise only, in an isolated context with a simulated microphone."""
+    import io
+    import random
+    import wave
+    page = browser.new_page(viewport={'width':width,'height':990}, accept_downloads=True)
+    page.set_default_timeout(15000)
+    errors, requests = [], []
+    page.on('pageerror', lambda e: errors.append(e))
+    page.on('request', lambda req: requests.append((req.method, req.url)))
+    page.goto(origin)
+    page.get_by_role('heading', name='Event 01', exact=True).wait_for()
+    file = page.locator('#file')
+    def load(data):
+        file.set_input_files(data)
+        page.wait_for_function("!document.getElementById('file').disabled")
+    def fits():
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), ('track layout',width)
+    def fixture(seconds):
+        raw = io.BytesIO()
+        with wave.open(raw,'wb') as wav:
+            wav.setparams((1,2,16000,0,'NONE','NONE'))
+            wav.writeframes(random.Random(21).randbytes(32000*seconds))
+        return dict(name=f'noise-{seconds}.wav',mimeType='audio/wav',buffer=raw.getvalue())
+    def ready():
+        page.wait_for_function("!document.getElementById('file').disabled")
+    load(str(ROOT/'level-change.mp3'))
+    page.get_by_text('level-change.mp3', exact=True).wait_for()
+    page.locator('#changes button').first.wait_for()
+    assert page.locator('#inspector').is_visible()
+    fits()
+    snapshot(page,'audio-import',width)
+    page.locator('#trackPlay').click()
+    page.wait_for_function("document.getElementById('original').currentTime > 0")
+    page.locator('#trackPlay').click()
+    page.get_by_role('button',name='Play track',exact=True).wait_for()
+    page.locator('#changes button').first.click()
+    ready()
+    if width==1400:
+        load(fixture(112))
+        assert page.locator('#length').input_value()=='60'
+        page.locator('#seek').press('End')
+        page.locator('#useTime').click()
+        ready()
+        assert '0:52.0' in page.locator('#rangeInfo').inner_text()
+        with page.expect_download() as wav_pending:
+            page.locator('#saveWav').click()
+        with wave.open(str(wav_pending.value.path()),'rb') as stream:
+            assert (stream.getframerate(),stream.getnchannels(),stream.getnframes()) == (16000,1,960000)
+        with page.expect_download() as csv_pending:
+            page.locator('#export').click()
+        csv=csv_pending.value.path().read_text().splitlines()
+        assert csv[0].endswith('track_seconds') and float(csv[1].split(',')[-1])==52.032
+        print('112 second WAV, selection, WAV export and source-aligned CSV passed')
+    load(fixture(2))
+    assert page.locator('#inspector').is_hidden()
+    assert 'shorter' in page.locator('#rangeInfo').inner_text()
+    load(dict(name='broken.mp3',mimeType='audio/mpeg',buffer=b'broken'))
+    page.locator('#importInfo.warning').wait_for()
+    assert page.locator('#filename').inner_text()=='noise-2.wav'
+    page.locator('#clearTrack').click()
+    page.get_by_role('heading',name='Event 01',exact=True).wait_for()
+    if width==1400:
+        # A real MediaRecorder fed by browser-generated noise, never a hardware device.
+        page.evaluate("""() => {
+            window.testStreams=[];
+            navigator.mediaDevices.getUserMedia=async()=>{
+                const context=new AudioContext();
+                await context.resume();
+                const sink=context.createMediaStreamDestination();
+                const src=context.createBufferSource();
+                src.buffer=context.createBuffer(1,context.sampleRate,context.sampleRate);
+                const channel=src.buffer.getChannelData(0);
+                for(let i=0;i<channel.length;i++)channel[i]=(Math.random()-.5)*.1;
+                src.loop=true;src.connect(sink);src.start();
+                window.testStreams.push(sink.stream);
+                return sink.stream;
+            };
+        }""")
+        for button in ['cancelMic','finishMic']:
+            page.locator('#record').click()
+            page.wait_for_function("!document.getElementById('finishMic').disabled")
+            page.locator('#'+button).click()
+            page.locator('#mic').wait_for(state='hidden')
+            ready()
+            assert page.evaluate("window.testStreams.every(s=>!s.active)")
+        assert page.locator('#saveRecording').is_visible()
+        assert 'Voice recording' in page.locator('#filename').inner_text()
+        print('Simulated input, microphone cancellation, release and recorded playback file passed')
+    assert not errors, errors
+    assert all(method=='GET' and url.startswith((origin,'blob:','data:')) for method,url in requests), requests
+    print(f'{width}px MP3 playback, WAV import, short clip, invalid file and reset passed')
+    page.close()
+
+
+
 if __name__ == '__main__':
     import subprocess
+    subprocess.run(['node', '--test', str(ROOT/'track.test.mjs')], check=True)
     subprocess.run(['node', str(ROOT/'check_export.mjs')], check=True)
     data = json.loads((ROOT/'evaluation.json').read_text())
     handler = partial(QuietHandler, directory=str(ROOT))
@@ -155,6 +252,8 @@ if __name__ == '__main__':
             for width in (1400, 390, 320):
                 test_page(browser, f'http://127.0.0.1:{server.server_port}/', data, width)
                 test_neural(browser, f'http://127.0.0.1:{server.server_port}', width)
+            for width in (1400,390,320):
+                test_import(browser, f'http://127.0.0.1:{server.server_port}/', width)
         finally:
             browser.close()
             server.shutdown()

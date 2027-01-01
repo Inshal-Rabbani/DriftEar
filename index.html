@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#faf8f3">
 <meta name="description" content="Teach DriftEar a reference sound. Find unexpected changes with PCA and nearest neighbors, replay events and export a CSV, entirely in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; media-src 'self' blob:; img-src 'self' data:">
 <link rel="icon" type="image/svg+xml" href="driftear.svg">
 <link rel="preload" href="Fraunces_400Regular.ttf" as="font" type="font/ttf" crossorigin>
-<title>DriftEar · Acoustic change detection</title>
+<title>DriftEar · Sound lab for music, speech and recordings</title>
 <link rel="stylesheet" href="studio.css?v=41">
+<link rel="stylesheet" href="import.css?v=1">
 </head>
 <body>
 <header><nav aria-label="Primary">
@@ -26,11 +27,43 @@
 </nav></header>
 <main>
 <section class="intro">
- <div><h1>Sound lab</h1><p>Compare unusual sounds with the start of your recording.</p></div>
- <div class="local"><label class="upload main" for="file"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>Open audio<input type="file" id="file" accept="audio/*"></label>
- <small>5–90 s · Processed locally</small></div>
+ <div><h1>Sound lab</h1><p>Explore songs, voice notes and everyday sounds.</p></div>
+ <div class="inputs">
+ <button id="record" type="button"><svg width="16" height="18" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="6" y="1" width="8" height="13" rx="4"/><path d="M3 10a7 7 0 0 0 14 0M10 17v4M6 21h8"/></svg>Record</button><label class="upload main" for="file"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>Open audio<input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.webm,.aac,.opus"></label>
+ </div>
 </section>
-<div class="config">
+<div id="dropTrack">
+ <label for="file"><strong>Drop audio here</strong> or browse files</label>
+ <span>MP3, WAV, M4A, FLAC and more · Up to 15 min / 100 MiB</span>
+ <span class="privacy"><svg width="13" height="15" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Audio stays on this device</span>
+</div>
+<div id="mic" hidden>
+ <strong id="micState" role="status">Waiting for microphone permission…</strong>
+ <output id="micClock">0:00.0</output>
+ <button id="cancelMic">Cancel</button><button id="finishMic" class="main">Stop and analyze</button>
+</div>
+<p id="importInfo" role="status" hidden></p>
+<section id="track" hidden aria-label="Full recording">
+ <div class="row">
+  <h2 id="filename"></h2>
+  <div class="tools"><button id="saveRecording" hidden>Save original</button><button id="saveWav">Save excerpt</button><button id="clearTrack">Remove</button></div>
+ </div>
+ <div id="fileStats"></div>
+ <div class="waveBox">
+  <canvas id="wave" height="92" role="img" aria-label="Whole recording waveform. The shaded span is the analysis excerpt."></canvas>
+  <input id="seek" type="range" aria-label="Seek in full recording" min="0" max="1" step="0.01" value="0">
+ </div>
+ <div class="transport">
+  <button class="audio" id="trackPlay">Play track</button>
+  <output id="where">0:00.0</output>
+  <div id="inspectTools"><label>Excerpt<select id="length"></select></label>
+   <button id="useTime">Start at playhead</button></div>
+ </div>
+ <div id="changes"></div>
+ <p id="rangeInfo"></p>
+ <audio id="original" preload="metadata"></audio>
+</section>
+<div class="config" id="config">
   <label>Recording<select id="scene"><option value="fan">Fan · synthetic</option><option value="belt">Belt · synthetic</option><option value="steady">Steady · control</option></select></label>
   <label>Reference<select id="reference"></select></label>
   <label>Detector<select id="model"><option value="hybrid">PCA + 3-NN</option><option value="pca">PCA only</option><option value="knn">3-NN only</option><option value="rms">Volume only</option></select></label>
@@ -38,7 +71,7 @@
   <button id="export" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button>
 </div>
 <div id="notice" role="status">Fitting on the opening seconds…</div>
-<div class="workbench">
+<div class="workbench" id="inspector">
  <section class="plot">
   <div class="row"><h2>Spectrogram</h2><div class="key"><span>Reference</span><span>Event</span></div></div>
   <div class="timeline">
@@ -60,17 +93,19 @@
   <p id="explanation"></p>
  </section>
 </div>
-<section class="events">
+<section class="events" id="eventPanel">
  <div class="row"><h2 id="count">Detected events</h2><small>Choose an event to inspect its peak</small></div>
  <div id="events"></div>
 </section>
-<details id="method"><summary>Method, benchmark and limitations</summary>
+<details id="method"><summary>Audio guide, methods and limits</summary>
+<p class="audioHelp">Choose a file supported by your browser, or record up to five minutes with your microphone. Recording starts only after permission. The waveform covers the full file. Peak and RMS are measured in dBFS on the 16 kHz mono mix. Quiet time counts 100 ms windows below −50 dBFS. Change markers compare adjacent windows of up to 1.2 seconds, using overall level and three frequency ranges. They may mark intended changes such as pauses and chorus entrances.</p>
+<p class="audioHelp">Seek on the waveform and choose <b>Start at playhead</b> for a detailed excerpt of up to 90 seconds. Near the end, the excerpt shifts back to fit. Clips under five seconds have a waveform and level measurements only. Excerpt times in the sound map are relative. CSV rows also include time in the full recording. Saved excerpts are 16 kHz mono WAV files. Download a microphone recording before leaving the page to keep it.</p>
 <div class="notes">
 <div><h3>What does it learn?</h3><p>Start with steady sound. The first 65% of the reference fits the model. A separate portion sets the threshold. PCA checks which frequency patterns the model cannot reconstruct. The nearest-neighbor model checks how far each frame lies from familiar examples.</p><p id="fit"></p></div>
 <div><h3>How should I read it?</h3><p>A score of 2× is twice the threshold. Three crossings close together form an event. A colored region can bridge up to two unflagged frames. The inspector compares frequency bands with the closest reference frame. The differences describe what changed, without identifying a cause. Isolate attenuates frequencies already common in the reference. It can introduce artifacts and cannot recreate missing sound.</p></div>
 <div><h3>How well does it work?</h3><p>For the original change detector, counting any event as a fault on 10,868 real machine clips yielded 45.3% accuracy. The default detector flagged 64.1% of normal clips. Its 0.979 frame F1 on generated sounds measures timing on a separate test.</p><a href="results.html">Original detector results →</a></div>
 </div></details>
-<footer><a href="https://inshal-rabbani.github.io/">Inshal Raza Rabbani ↗</a><span>16 kHz mono · Local processing</span></footer>
+<footer><a href="https://inshal-rabbani.github.io/">Inshal Raza Rabbani ↗</a><span>Local analysis · No audio uploads</span></footer>
 </main>
-<script type="module" src="app.mjs?v=41"></script>
+<script type="module" src="app.mjs?v=51"></script>
 </body></html>

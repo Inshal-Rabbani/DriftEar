@@ -1,0 +1,58 @@
+.inputs,#dropTrack,.privacy,.tools,#mic,.transport,#inspectTools,#inspectTools label,#changes,#fileStats{display:flex;align-items:center;gap:12px}
+.inputs{align-items:stretch}
+#dropTrack{position:relative;flex-wrap:wrap;gap:8px 20px;background:#f4f0ec;border:1px dashed #b3a5aa;border-radius:6px;padding:15px 20px;font-size:13px;color:var(--sub);margin-bottom:21px}
+#dropTrack label{cursor:pointer;color:var(--ink);font-size:14px}
+#dropTrack label:after{content:"";position:absolute;inset:0}
+#dropTrack:hover{border-color:var(--ink)}
+.privacy{gap:6px;margin-left:auto}
+body.overFile:after{position:fixed;inset:14px;z-index:10;border-radius:8px;content:"Drop one recording to open it";background:#faf8f3f5;display:grid;place-items:center;font:400 clamp(19px,4vw,46px) var(--display);border:2px dashed var(--signal);pointer-events:none}
+#mic{border-block:1px solid var(--rule);padding:16px 0;margin-bottom:16px;flex-wrap:wrap}
+#micState:before{content:"";display:inline-block;height:9px;width:9px;border-radius:50%;background:var(--signal);margin-right:9px}
+#micClock,#where,#fileStats b,#changes button{font:400 13px/1.4 var(--mono)}
+#cancelMic{margin-left:auto}
+#importInfo{font-size:14px;padding-bottom:16px}
+#importInfo.warning{color:var(--rust)}
+#track{border-top:1px solid var(--rule);padding:18px 0 21px}
+#track>.row,.tools,#fileStats,#changes,.transport{flex-wrap:wrap}
+#filename{max-width:100%;overflow-wrap:anywhere}
+#track button{font-size:13px;padding:7px 12px;min-height:35px}
+.tools{gap:9px}
+#fileStats{color:var(--sub);font-size:13px;margin:8px 0 15px;gap:6px 26px}
+#fileStats b{color:var(--ink);margin-left:3px}
+.waveBox{position:relative;background:#f2eeea}
+#wave{width:100%;height:94px}
+#seek{cursor:ew-resize;margin:0;position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.waveBox:focus-within{outline:2px solid var(--rust);outline-offset:3px}
+.transport{margin-top:14px}
+#trackPlay{color:var(--paper);background:var(--ink);min-width:114px}
+#trackPlay:hover{background:#50314c}
+#inspectTools{margin-left:auto;gap:18px}
+#inspectTools label{font-size:13px;color:var(--sub)}
+#length{width:auto;max-width:160px;font-size:14px;margin:0}
+#rangeInfo,.audioHelp{font-size:13px;line-height:1.6;margin:12px 0 0}
+#changes:empty{display:none}
+#changes{gap:8px;margin-top:16px}
+#changes span{font-size:13px;margin-right:5px;color:var(--sub)}
+#changes button{min-height:30px;padding:5px 9px;font-size:12px}
+#changes button:before{content:"";width:2px;background:var(--signal);height:10px}
+.audioHelp{max-width:92ch;margin:0 0 13px}
+@media(max-width:875px){
+ .privacy{margin-left:0}#dropTrack{gap:6px 16px;padding:13px 15px}#inspectTools{gap:10px}
+ #inspectTools label{gap:7px}#record{padding-inline:12px}.inputs .upload{min-width:auto}
+ #fileStats{gap:6px 14px}
+}
+@media(max-width:730px){
+ .inputs{gap:9px}.intro{align-items:start;flex-direction:column}.inputs .upload{padding:10px 13px}
+ #dropTrack{display:grid;font-size:12px}#dropTrack label{font-size:13px}
+ #inspectTools{width:100%;justify-content:space-between;margin:0;flex-wrap:wrap}#length{font-size:13px;max-width:136px}
+ #fileStats{display:grid;grid-template-columns:1fr 1fr;font-size:12px;gap:4px 10px}
+ #fileStats b{font-size:12px}#wave{height:74px}#clearTrack{margin-left:0}
+ #changes span{width:100%}#changes{gap:6px}#changes button{font-size:11px;min-height:33px;padding:6px}
+ #mic{gap:10px}#micState{width:100%}#cancelMic{margin:0}
+ #mic button,#track button{padding:7px 10px;font-size:12px}
+}
+@media(max-width:390px){
+ #fileStats b{display:block;margin-left:0}#fileStats{gap:7px}
+ .tools{gap:5px}#track .tools button{padding-inline:8px}#where{font-size:12px}
+ #inspectTools label{font-size:12px}#inspectTools label select{max-width:100px}
+}

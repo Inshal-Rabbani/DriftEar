@@ -2,11 +2,21 @@
 
 [**Sound lab ↗**](https://inshal-rabbani.github.io/DriftEar/) · [**Machine scanner ↗**](https://inshal-rabbani.github.io/DriftEar/neural.html#scanner) · [Results](https://inshal-rabbani.github.io/DriftEar/neural.html) · [Synthetic test](#benchmark) · [Run locally](#run-locally)
 
-DriftEar lets you hear what changed in an audio recording. Its neural scanner also checks a whole clip against a trained profile for one of 23 machines. Both tools run locally in the browser.
+Open a song, drop in a voice note or record a sound. Jump to changes on a waveform and compare a passage with its opening seconds. Audio stays on your device. The separate scanner checks recordings from 23 known machines.
 
 [![DriftEar showing three detected events and the strongest frequency changes in a synthetic fan recording](preview.jpg)](https://inshal-rabbani.github.io/DriftEar/)
 
 [![Model tests and benchmark](https://github.com/Inshal-Rabbani/DriftEar/actions/workflows/verify.yml/badge.svg)](https://github.com/Inshal-Rabbani/DriftEar/actions/workflows/verify.yml) · [How the model works](#what-the-model-learns) · [Known limits](#limitations-and-feedback)
+
+## Explore a recording
+
+1. Choose **Open audio**, drag a file onto the page, or press **Record** to request microphone access. You can record for up to five minutes. Stop to analyze or cancel to discard. Use **Save original** before leaving the page to keep your recording.
+2. Play the original and seek on its waveform. Orange markers point to strong changes. Peak, RMS and quiet time describe the complete 16 kHz mono analysis mix.
+3. Select an excerpt length, seek and choose **Start at playhead**. The highlighted section feeds the spectrogram. Select an event to hear it or compare it with the reference. Save an excerpt as a mono WAV or export scores as CSV.
+
+Files can run from 0.25 seconds to 15 minutes, up to 100 MiB. MP3, WAV, FLAC, M4A and other formats depend on the browser decoder. Shorter than five seconds, you get the overview and WAV export. The detailed detector needs 5–90 seconds with an audible start. Longer recordings open on a 60-second excerpt. Large compressed files may exceed available memory on phones.
+
+The [overview](track.mjs) compares the level and three frequency ranges before and after each 100 ms boundary, using up to 1.2 seconds on each side. It shows up to eight separated changes of at least 4 dB in the combined measure. Quiet time counts windows below −50 dBFS. A chorus or a pause can be a useful change. These markers do not diagnose faults, identify people or detect whether audio is AI-generated.
 
 ## Neural machine screening
 
@@ -27,7 +37,7 @@ The deep ensemble correctly classified **7,934 of 10,868 recordings (73.00%)**. 
 3. Switch to **Volume only**. Compare which intervals it flags. Try **Steady** as a negative control.
 4. Open a recording with a steady beginning. Try a fan that starts rattling or a room where a new hum appears. Export the per-frame scores as CSV.
 
-Audio stays in this tab. The app has no analytics, microphone access, API keys or upload endpoint. Use browser-decodable audio between 5 and 90 seconds, up to 32 MiB. WAV is a good starting point.
+The app has no analytics or audio upload endpoint. Local files and recordings are kept in memory for this tab. Opening another recording replaces the current one. Microphone access requires HTTPS or localhost and explicit browser permission.
 
 ## What the model learns
 
@@ -79,20 +89,22 @@ Use Node.js 22 or newer. No npm install is required.
 ```sh
 git clone https://github.com/Inshal-Rabbani/DriftEar.git
 cd DriftEar
-node --test engine.test.mjs
+node --test engine.test.mjs track.test.mjs
 node benchmark.mjs --check
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open [localhost:8000](http://localhost:8000). Use a web server so the ES modules and worker load correctly. Run `node benchmark.mjs --write` only when intentionally regenerating the results.
 
-## Test the WAV import
+## Test audio import
+
+The [eight-second stereo MP3](level-change.mp3) contains generated noise that gets louder from 5 to 7 seconds. Start with low playback volume. The browser suite exercises this file, short and long WAVs, playback, exports and a simulated microphone.
 
 Run `python make_fixture.py` to create a separate eight-second PCM WAV with a 500 Hz reference and a 2.5 kHz tone from 5.20 to 6.90 seconds. Open the file in DriftEar with the default settings and export the CSV. The browser test identified one event spanning 5.15 to 6.94 seconds. The largest change at the peak was in the 2,500–2,688 Hz band. The display includes the full analysis windows, while CSV rows give frame centers. Small differences are possible across audio resamplers.
 
 ## Reading the export
 
-Each row includes center time, split, detector, percentile, raw score, threshold, ratio, event number, closest training time and the leading frequency difference. Event 0 means no detected event. Evaluate rows marked `test` only. Reference scores include training self-matches.
+The first column gives time in the excerpt and the final column gives time in the full recording. Each row includes center time, split, detector, percentile, raw score, threshold, ratio, event number, closest training time and the leading frequency difference. Event 0 means no detected event. Evaluate rows marked `test` only. Reference scores include training self-matches.
 
 ## Limitations and feedback
 

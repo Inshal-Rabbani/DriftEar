@@ -1,11 +1,13 @@
+import {initImport} from './import.mjs?v=1';
 import {DT,RATE,detect,explain,isolate} from './engine.mjs';
 import {scene} from './scenes.mjs';
 import {heatmap,plot,coordinates} from './plot.mjs?v=41';
 
 const $ = id => document.getElementById(id);
 const map=$('map'), marker=$('cursor'), ref=$('reference');
-const worker=new Worker('./worker.mjs',{type:'module'});
+const worker=new Worker('./worker.mjs?v=51',{type:'module'});
 let residual,selectedFrame,audio,frames,model,analysis,img,position=0,ctx,source,raf,full=false,selection;
+let startTime=0;
 const sec=i=>(i*DT).toFixed(2)+' s';
 const score=i=>analysis.ratios[i].toFixed(2)+'×';
 const range=e=>sec(e.first)+' – '+sec(e.last+2);
@@ -15,6 +17,8 @@ const error=msg=>{$('notice').textContent=msg;};
 function ready(on) {
   for(const id of ['model','sense','reference','cursor','play','base','hear','solo','export','scene','file'])
     $(id).disabled=!on;
+  for(const b of $('events').children)b.disabled=!on;
+  studio.sync(!on);
 }
 function stop() {
   if(source){source.onended=null;source.stop();source=null;}
@@ -24,7 +28,9 @@ function stop() {
     $(id).textContent=text;$(id).removeAttribute('data-playing');
   }
 }
-function load(samples) {
+function load(samples,offset=0) {
+  startTime=offset;
+  showDetail(true);
   stop();
   audio=samples;img=null;frames=null;model=null;analysis=null;selection=null;
   ref.replaceChildren();
@@ -41,7 +47,7 @@ function refit(first=false) {
 }
 function failure(msg) {
   ready(false);$('scene').disabled=false;$('file').disabled=false;
-  ref.disabled=false;
+  ref.disabled=false; studio.sync(false); showDetail(false); $('config').hidden=false;
   $('count').textContent='No analysis available';
   $('events').replaceChildren();$('bands').replaceChildren();
   for(const key of ['meta','score','time','explanation','stamp','fit'])$(key).textContent='';
@@ -124,6 +130,7 @@ function inspect(i) {
     (analysis.method==='rms'?' Volume alone sets this score.':'');
 }
 async function play(target) {
+  studio.pause();
   const playing=source && source.button===target;
   stop();
   move(selectedFrame);
@@ -162,34 +169,32 @@ async function play(target) {
     tick();
   }catch{stop();error('Playback is unavailable in this browser. The analysis still works.');}
 }
-async function readFile(file) {
-  if(!file)return;
-  stop();
-  const old=Boolean(model);
-  try{
-    if(file.size>32*1024*1024)throw Error('Choose a recording smaller than 32 MB.');
-    error('Decoding locally…');ready(false);
-    const decoder=new OfflineAudioContext(1,1,RATE);
-    const buffer=await decoder.decodeAudioData(await file.arrayBuffer());
-    if(buffer.duration<5 || buffer.duration>90)throw Error('Choose audio between 5 and 90 seconds.');
-    const mono=new Float32Array(buffer.length);
-    for(let c=0;c<buffer.numberOfChannels;c++){
-      const channel=buffer.getChannelData(c);
-      for(let i=0;i<mono.length;i++) mono[i]+=channel[i]/buffer.numberOfChannels;
-    }
-    if(!$('local')) {
-      const option=new Option('Local audio','local');option.id='local';$('scene').add(option);
-    }
-    $('scene').value='local';
-    load(mono);
-  } catch(e){
-    ready(old);$('scene').disabled=false;$('file').disabled=false;ref.disabled=false;
-    error(e.name==='EncodingError'?'Unsupported audio. Try a PCM WAV file.':e.message);
-  } finally{$('file').value='';}
+function showDetail(show) {
+  for(const id of ['inspector','eventPanel','config'])$(id).hidden=!show;
 }
+function demo(){
+  $('scene').value='fan';
+  load(scene('fan',4).samples);
+}
+const studio=initImport({
+  load,stop,demo,show:showDetail,
+  short(){
+    model=frames=audio=analysis=img=residual=selection=null;
+    error('');$('events').replaceChildren();$('fit').textContent='';
+    worker.postMessage({clear:true});
+  },
+  lock(busy){
+    ready(!busy&&Boolean(model));
+    if(!busy) {
+      $('scene').disabled=false;
+      $('file').disabled=false;
+      ref.disabled=false;
+    }
+  }
+});
 
 $('export').onclick=()=>{
-  const data=['seconds,stage,detector,percentile,score,threshold,ratio,event,reference_seconds,band_low_hz,band_high_hz,delta_db'];
+  const data=['seconds,stage,detector,percentile,score,threshold,ratio,event,reference_seconds,band_low_hz,band_high_hz,delta_db,track_seconds'];
   let n=0;
   for(let i=0;i<frames.length;i++){
     const b=explain(frames,model,i)[0], s=model.scores[i], a=analysis;
@@ -197,7 +202,7 @@ $('export').onclick=()=>{
     const hit=a.events[n]?.first<=i?n+1:0;
     const stage=i<model.fitEnd?'fit':i===model.fitEnd?'gap':i<model.refEnd?'calibrate':i<model.start?'gap':'test';
     data.push([((i+1)*DT).toFixed(3),stage,a.method,100*(1-a.tail),s[a.method],a.threshold,a.ratios[i],
-      hit,((s.nearest+1)*DT).toFixed(3),b.low,b.high,b.delta].join(','));
+      hit,((s.nearest+1)*DT).toFixed(3),b.low,b.high,b.delta,(startTime+(i+1)*DT).toFixed(3)].join(','));
   }
   const url=URL.createObjectURL(new Blob([data.join('\n')+'\n'],{type:'text/csv'}));
   const link=document.createElement('a');link.href=url;link.download='driftear-scores.csv';link.click();
@@ -211,9 +216,8 @@ map.onclick=e=>{
 };
 ref.onchange=()=>refit();
 $('model').onchange=$('sense').onchange=rescore;
-$('file').onchange=e=>readFile(e.target.files[0]);
 $('scene').onchange=()=>{
-  $('local')?.remove();
+  studio.clearTrack();
   load(scene($('scene').value,4).samples);
 };
 marker.oninput=()=>{stop();inspect(+marker.value);};
