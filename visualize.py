@@ -4,6 +4,7 @@ import json
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.font_manager import FontProperties
 import numpy as np
 import pandas as pd
 from sklearn import metrics as sk
@@ -11,7 +12,7 @@ from summarize_audio import ARCHIVES, GROUPS, ROOT
 
 NAMES = {'fan': 'Fan', 'pump': 'Pump', 'slider': 'Slide rail', 'valve': 'Valve',
          'ToyCar': 'Toy car', 'ToyConveyor': 'Toy conveyor'}
-BG, MUTED, INK, MINT, ORANGE = '#0b1623', '#a8b9c9', '#f2f6fb', '#72f0ce', '#ffaf7c'
+BG, MUTED, INK, PLUM, ORANGE = '#faf8f3', '#675962', '#30192e', '#30192e', '#ee4b16'
 
 
 def inspect(data, expected):
@@ -52,17 +53,19 @@ def inspect(data, expected):
 
 
 def overview(report, path):
-    """A compact, dark-background summary sized for the repository README."""
+    """A compact summary sized for the repository README."""
     main = report['all/opening/hybrid']
     fig = plt.figure(figsize=(12, 6.65), facecolor=BG)
     def label(x, y, text, color=INK, size=11, weight='normal', **kwargs):
-        fig.text(x, y, text, color=color, size=size, weight=weight, va='center', **kwargs)
-    label(.046, .928, 'DRIFTEAR    /    MACHINE RECORDINGS', MINT, 10, 'bold')
-    label(.952, .928, f"DCASE 2020    /    {main['scored']:,} CLIPS", MUTED, 10, 'bold', ha='right')
-    label(.045, .838, 'How often did the detector raise an alarm?', INK, 22, 'bold')
+        face='Fraunces_400Regular' if size>=20 else ('Manrope_700Bold' if weight=='bold' else 'Manrope_400Regular')
+        prop=FontProperties(fname=str(ROOT/(face+'.ttf')), size=size)
+        fig.text(x, y, text, color=color, fontproperties=prop, va='center', **kwargs)
+    label(.046, .928, 'DriftEar    /    Original detector', PLUM, 10, 'bold')
+    label(.952, .928, f"DCASE 2020    /    {main['scored']:,} clips", MUTED, 10, 'bold', ha='right')
+    label(.045, .838, 'Alarm rates by machine type', INK, 27, 'bold')
     label(.046, .765, 'Default PCA + 3-NN   ·   Four-second opening reference   ·   One or more events per clip', MUTED, 12)
-    for x, color, txt in [(.047, MINT, 'Anomalous recordings'), (.325, ORANGE, 'Normal recordings (false alarms)')]:
-        label(x, .665, '●', color, 16)
+    for x, color, txt in [(.047, PLUM, 'Anomalous recordings'), (.325, ORANGE, 'Normal recordings (false alarms)')]:
+        fig.text(x, .665, '●', color=color, size=15, va='center')
         label(x+.022, .665, txt, INK, 11)
     label(.955, .665, 'CLIPS', MUTED, 10, 'bold', ha='right')
     ax = fig.add_axes([.199, .218, .643, .388], facecolor=BG)
@@ -71,22 +74,22 @@ def overview(report, path):
     ax.tick_params(length=0, labelsize=10, pad=9, colors=MUTED)
     ax.set_yticks([])
     ax.set_xticks(np.arange(0, 1.01, .2), [f'{i}%' for i in range(0,101,20)])
-    ax.grid(axis='x', color='#233748', lw=.9, zorder=0)
+    ax.grid(axis='x', color='#e4dcda', lw=.9, zorder=0)
     for i, (name, title) in enumerate(NAMES.items()):
         r = report[f'{name}/opening/hybrid']
         y = 5-i
         a, b = r['recall'], r['false_alarm_rate']
-        ax.plot([0,1], [y,y], color='#243546', lw=1, zorder=1)
-        ax.plot([a,b], [y,y], color='#63798d', lw=2, zorder=2)
+        ax.plot([0,1], [y,y], color='#e4dcda', lw=1, zorder=1)
+        ax.plot([a,b], [y,y], color='#baa5ac', lw=2, zorder=2)
         # Separate nearly coincident dots vertically so both counts remain visible.
         offset = .115 if abs(a-b) < .027 else 0
-        ax.scatter([a,b], [y+offset,y-offset], s=84, c=[MINT, ORANGE], ec=BG, lw=1.5, zorder=3)
+        ax.scatter([a,b], [y+offset,y-offset], s=84, c=[PLUM, ORANGE], ec=BG, lw=1.5, zorder=3)
         l = .218 + (y+.5)*.388/6
         label(.046, l, title, INK, 12, 'bold')
         label(.955, l, f"{r['scored']:,}", MUTED, 11, ha='right')
     label(.046, .068, f"Overall accuracy  {main['accuracy']:.1%}", INK, 13, 'bold')
-    label(.397, .068, f"Anomalies flagged  {main['recall']:.1%}", MINT, 12, 'bold')
-    label(.953, .068, f"False alarms  {main['false_alarm_rate']:.1%}", ORANGE, 12, 'bold', ha='right')
+    label(.397, .068, f"Anomalies flagged  {main['recall']:.1%}", PLUM, 12, 'bold')
+    label(.953, .068, f"False alarms  {main['false_alarm_rate']:.1%}", '#b33309', 12, 'bold', ha='right')
     fig.savefig(path, dpi=160, facecolor=BG)
     plt.close(fig)
 

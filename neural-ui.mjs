@@ -67,6 +67,23 @@ function compare() {
     cells.forEach((c,i)=>tr.append(node(i?'td':'th',c)));
     return tr;
   }));
+  // Put the four cutoffs across the top on phones, with one metric per row.
+  const compact=$('compact');
+  if(compact) {
+    const fields=[['Cutoff',(_,p)=>'P'+p],['Accuracy',v=>pct(v.accuracy)],['Recall',v=>pct(v.recall)],
+      ['False alarms',v=>fmt(v.fp)],['False alarm %',v=>pct(v.fpr)],['Missed faults',v=>fmt(v.fn)],['F1',v=>v.f1.toFixed(3)]];
+    compact.replaceChildren(...fields.map(([title,format],i)=>{
+      const tr=node('tr',null), heading=node('th',title);
+      heading.scope='row'; tr.append(heading);
+      for(const p of levels){
+        const value=format(view[$('mode').value+'_'+p],p);
+        const cell=node(i?'td':'th',value,p===Number($('cut').value)?'focus':'');
+        if(!i) cell.scope='col';
+        tr.append(cell);
+      }
+      return tr;
+    }));
+  }
 }
 
 function bindReport() {

@@ -81,6 +81,11 @@ def test_neural(browser, origin, width):
     snapshot(page, 'results', width)
     assert page.evaluate(fits), ('neural layout', width)
     summary = json.loads((ROOT/'neural_metrics.json').read_text())['summary']
+    if width <= 680:
+        assert page.locator('#compact').is_visible()
+        assert page.locator('#compact tr').count() == 7
+        assert page.locator('#compact tr').nth(1).locator('.focus').text_content() == '73.00%'
+        assert page.locator('#compact').evaluate('e => e.scrollWidth <= e.clientWidth + 1')
     if width == 1400:
         for group in ['all','MIMII','ToyADMOS','fan','pump','slider','valve','ToyCar','ToyConveyor']:
             page.select_option('#cohort', group)

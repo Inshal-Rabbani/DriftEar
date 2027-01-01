@@ -11,7 +11,7 @@
 <title>DriftEar · Neural screening</title>
 <link rel="stylesheet" href="studio.css?v=41">
 <link rel="stylesheet" href="results.css?v=41">
-<link rel="stylesheet" href="neural.css?v=41">
+<link rel="stylesheet" href="neural.css?v=42">
 </head>
 <body>
 <header><nav aria-label="Primary">
@@ -59,6 +59,7 @@
   <h2>Cutoff comparison</h2>
   <p class="sub">Each device has its own cutoff. P90 places it near the 90th percentile of its normal calibration scores. The false alarm rate on new clips can differ.</p>
   <div class="tableWrap"><table><thead><tr><th>Cutoff</th><th>Accuracy</th><th>Recall</th><th>False alarms</th><th>Missed faults</th><th>F1</th></tr></thead><tbody id="operating"></tbody></table></div>
+  <table id="compact" aria-label="Cutoff comparison by metric"></table>
  </section>
  <p class="sub">These are whole-recording classifications on the labeled development test split. The new models use normal training data for a known device ID. The original sound lab detects changes over time. This benchmark treats any reported change as an alarm.</p>
  <div class="links"><a href="neural_predictions.csv" download>Predictions ↓</a><a href="neural_metrics.csv" download>Metrics ↓</a><a href="results.html">Original detector →</a></div>
@@ -77,7 +78,7 @@
  <div class="grid scanGrid">
   <section class="panel">
    <h2>Recording</h2>
-   <p class="sub">Use the selected machine and recording setup. For other equipment, open the <a href="./">sound lab</a>.</p>
+   <p class="sub">For other machines or recording setups, use the <a href="./">sound lab</a>.</p>
    <label class="drop" id="drop">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
     <b>Drop a WAV here or <u>browse</u></b>
@@ -86,7 +87,7 @@
    </label>
    <h3>Try a test recording</h3>
    <div class="pair"><button id="healthy">Normal example</button><button id="fault">Anomalous example</button></div>
-   <p class="sub">Each example uses the first test clip in its class. The model reads saved features, so you can check its mistakes too.</p>
+   <p class="sub">The model uses saved features from the first normal and anomalous test clips for this device. Each result shows the true label.</p>
   </section>
   <section class="panel verdict">
    <div class="row"><h2>Screening result</h2><small id="deviceName"></small></div>
@@ -112,6 +113,6 @@
 </div>
 <footer><a href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/NEURAL.md">Model documentation ↗</a><span>Local processing · Audio stays on your device</span></footer>
 </main>
-<script type="module" src="neural-ui.mjs?v=41"></script>
+<script type="module" src="neural-ui.mjs?v=42"></script>
 </body>
 </html>

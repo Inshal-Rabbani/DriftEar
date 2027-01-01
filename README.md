@@ -1,8 +1,10 @@
 # DriftEar
 
-[**Open the acoustic lab ↗**](https://inshal-rabbani.github.io/DriftEar/) · [**Neural scanner ↗**](https://inshal-rabbani.github.io/DriftEar/neural.html#scanner) · [Model comparison](https://inshal-rabbani.github.io/DriftEar/neural.html) · [Synthetic test](#benchmark) · [Run locally](#run-locally)
+[**Sound lab ↗**](https://inshal-rabbani.github.io/DriftEar/) · [**Machine scanner ↗**](https://inshal-rabbani.github.io/DriftEar/neural.html#scanner) · [Results](https://inshal-rabbani.github.io/DriftEar/neural.html) · [Synthetic test](#benchmark) · [Run locally](#run-locally)
 
 DriftEar lets you hear what changed in an audio recording. Its neural scanner also checks a whole clip against a trained profile for one of 23 machines. Both tools run locally in the browser.
+
+[![DriftEar showing three detected events and the strongest frequency changes in a synthetic fan recording](preview.jpg)](https://inshal-rabbani.github.io/DriftEar/)
 
 [![Model tests and benchmark](https://github.com/Inshal-Rabbani/DriftEar/actions/workflows/verify.yml/badge.svg)](https://github.com/Inshal-Rabbani/DriftEar/actions/workflows/verify.yml) · [How the model works](#what-the-model-learns) · [Known limits](#limitations-and-feedback)
 
@@ -19,8 +21,6 @@ The deep ensemble correctly classified **7,934 of 10,868 recordings (73.00%)**. 
 **Try the [scanner](https://inshal-rabbani.github.io/DriftEar/neural.html#scanner).** Choose a machine and ID, then select a normal and anomalous example. Change the cutoff to see which alarms persist. These are real test descriptors. The model computes each decision on your device. For a local recording, use mono PCM16 at 16 kHz with the matching machine ID and clip length. For unknown equipment, use the sound lab below.
 
 ## Try the sound lab in one minute
-
-[![DriftEar showing three detected events and the strongest frequency changes in a synthetic fan recording](preview.jpg)](https://inshal-rabbani.github.io/DriftEar/)
 
 1. Open **Fan**. Pick the first event and compare **Selection** with **Reference**.
 2. Choose **Isolate added sound** to hear what survives after suppressing familiar frequencies.
@@ -99,5 +99,7 @@ Each row includes center time, split, detector, percentile, raw score, threshold
 DriftEar cannot identify a machine fault or certify that equipment is safe. A noisy reference, microphone gain change or a very brief sound can give misleading results. Spectral subtraction can suppress useful information. Choose an ordinary reference sound.
 
 [Report a missed change or false alarm](https://github.com/Inshal-Rabbani/DriftEar/issues) with the browser, detector, reference length, approximate timestamp and expected behavior. You can describe a recording without sharing private audio.
+
+The interface uses locally hosted Fraunces, Manrope and DM Mono. See [font credits and licenses](FONT-LICENSES.txt).
 
 Built for [Inshal Raza Rabbani’s applied AI portfolio](https://inshal-rabbani.github.io/).
