@@ -1,4 +1,6 @@
-# Can DriftEar identify machine faults?
+# Original change detector on machine faults
+
+**[See the new neural comparison](NEURAL.md)** · [Run the scanner](https://inshal-rabbani.github.io/DriftEar/neural.html#scanner)
 
 [Explore the results](https://inshal-rabbani.github.io/DriftEar/results.html?v=498af05) · [Per-clip predictions](recordings.csv) · [All 72 comparisons](real_metrics.csv) · [Run the test again](#reproduce-the-results)
 

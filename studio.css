@@ -75,3 +75,11 @@ footer{padding:24px 0 40px;font-size:13px}
 
 
 #solo{color:var(--mint);padding:8px;font-size:13px;margin-bottom:16px}
+
+.screening,.screening div{display:flex;align-items:center;flex-wrap:wrap;gap:16px}
+.screening{justify-content:space-between;background:#0d252d;border:1px solid #275052;border-radius:12px;padding:14px 18px;margin-bottom:21px;font-size:14px}
+.screening span{color:#a9c4cc}
+.screening a{font-weight:600}
+.screening a:first-child{color:var(--ink)}
+@media(max-width:635px){.screening{padding:13px;font-size:13px;gap:10px}.screening div{gap:8px 16px}}
+@media(max-width:375px){nav{gap:6px}.brand{gap:5px}nav div{gap:8px;font-size:12px}}

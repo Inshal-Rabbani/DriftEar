@@ -1,14 +1,26 @@
 # DriftEar
 
-[**Open the acoustic lab ↗**](https://inshal-rabbani.github.io/DriftEar/) · [Model](engine.mjs) · [Real audio](#real-machine-recordings) · [Synthetic test](#benchmark) · [Run locally](#run-locally)
+[**Open the acoustic lab ↗**](https://inshal-rabbani.github.io/DriftEar/) · [**Neural scanner ↗**](https://inshal-rabbani.github.io/DriftEar/neural.html#scanner) · [Model comparison](https://inshal-rabbani.github.io/DriftEar/neural.html) · [Synthetic test](#benchmark) · [Run locally](#run-locally)
 
-A new whistle can be easy to hear while the volume stays almost flat. DriftEar learns the opening seconds of a recording, finds changes in its frequency pattern and lets you compare a flagged moment with a similar reference sound. Everything runs in the browser.
-
-[![DriftEar showing three detected events and the strongest frequency changes in a synthetic fan recording](preview.jpg)](https://inshal-rabbani.github.io/DriftEar/)
+DriftEar lets you hear what changed in an audio recording. Its neural scanner also checks a whole clip against a trained profile for one of 23 machines. Both tools run locally in the browser.
 
 [![Model tests and benchmark](https://github.com/Inshal-Rabbani/DriftEar/actions/workflows/verify.yml/badge.svg)](https://github.com/Inshal-Rabbani/DriftEar/actions/workflows/verify.yml) · [How the model works](#what-the-model-learns) · [Known limits](#limitations-and-feedback)
 
-## Try it in one minute
+## Neural machine screening
+
+[**Explore all six machine types ↗**](https://inshal-rabbani.github.io/DriftEar/neural.html) · [Methods and limitations](NEURAL.md) · [Clip predictions](neural_predictions.csv) · [Model code](deep_model.py)
+
+The deep ensemble correctly classified **7,934 of 10,868 recordings (73.00%)**. The original opening-reference detector classified 4,927 correctly (45.33%). With the default P90 cutoff the new model flagged 576 of 5,399 normal clips, down from 3,462. It missed 2,358 of 5,469 faults, compared with 2,479 previously.
+
+**Choosing a cutoff.** P90 cut false alarms by 83.36% and detected 121 additional faults overall. P80 detected 603 more faults than P90 and reached 73.29% accuracy, with 572 additional false alarms. The default prioritizes fewer interruptions. For toy conveyors, P90 missed 767 of 1,110 faults. Review the machine breakdown before choosing a setting.
+
+[![Real audio comparison of accuracy, false alarms and recall by machine](neural_comparison.png)](https://inshal-rabbani.github.io/DriftEar/neural.html)
+
+**Try the [scanner](https://inshal-rabbani.github.io/DriftEar/neural.html#scanner).** Choose a machine and ID, then select a normal and anomalous example. Change the cutoff to see which alarms persist. These are real test descriptors. The model computes each decision on your device. For a local recording, use mono PCM16 at 16 kHz with the matching machine ID and clip length. For unknown equipment, use the sound lab below.
+
+## Try the sound lab in one minute
+
+[![DriftEar showing three detected events and the strongest frequency changes in a synthetic fan recording](preview.jpg)](https://inshal-rabbani.github.io/DriftEar/)
 
 1. Open **Fan**. Pick the first event and compare **Selection** with **Reference**.
 2. Choose **Isolate added sound** to hear what survives after suppressing familiar frequencies.
@@ -29,17 +41,17 @@ Audio stays in this tab. The app has no analytics, microphone access, API keys o
 | Inspect | Compare the selected spectrum with the closest training frame. Rank changes by absolute dB difference divided by the fitted band deviation. |
 | Listen | Estimate reference power in each Fourier bin. Apply soft spectral subtraction and reconstruct via inverse FFT and overlap-add. This listening aid can introduce artifacts. |
 
-The [worker](worker.mjs) runs the same model as the benchmark. [Plotting](plot.mjs), [audio controls](app.mjs) and [synthetic sources](scenes.mjs) are separate so the model can be tested without a browser.
+The [worker](worker.mjs) runs the same model as the original benchmark. [Plotting](plot.mjs), [audio controls](app.mjs) and [synthetic sources](scenes.mjs) are separate so the model can be tested without a browser.
 
-## Real machine recordings
+## Original change detector on real machine recordings
 
 [**Explore the interactive dashboard ↗**](https://inshal-rabbani.github.io/DriftEar/results.html?v=498af05) · [Methods and results](RESULTS.md) · [Clip predictions](recordings.csv)
 
-The default detector classified **4,927 of 10,868 clips correctly (45.33%)** when an event counted as a fault alarm. Always predicting “anomalous” would score 50.32%. DriftEar flags changes worth listening to. These results show that using those flags to diagnose faults is unreliable.
+The original change detector classified **4,927 of 10,868 clips correctly (45.33%)** when an event counted as a fault alarm. Always predicting “anomalous” would score 50.32%. DriftEar flags changes worth listening to. These results show that using those flags to diagnose faults is unreliable.
 
 [![Alarm rates by machine type on real recordings](real_audio.png)](https://inshal-rabbani.github.io/DriftEar/results.html?v=498af05)
 
-The default setup caught **54.7% of anomalies** and flagged **64.1% of normal recordings**. The test covers 23 machine IDs from [MIMII and ToyADMOS](https://zenodo.org/records/3678171). Each recording has a single label. The exact timing of a change cannot be evaluated here.
+The opening reference caught **54.7% of anomalies** and flagged **64.1% of normal recordings**. The test covers 23 machine IDs from [MIMII and ToyADMOS](https://zenodo.org/records/3678171). Each recording has a single label. The exact timing of a change cannot be evaluated here.
 
 **Python analysis.** [Rebuild the dashboard or plot a WAV](RESULTS.md#rebuild-the-charts-with-python) with SciPy, NumPy, pandas, Matplotlib and scikit-learn. The scoring engine remains shared with the browser.
 

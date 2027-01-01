@@ -46,7 +46,74 @@ def test_page(browser, origin, data, width):
     page.close()
 
 
+
+def test_neural(browser, origin, width):
+    page = browser.new_page(viewport={'width': width, 'height': 990}, reduced_motion='reduce')
+    page.set_default_timeout(10000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(e))
+    page.goto(origin.rstrip('/')+'/neural.html')
+    page.locator('#benchmark').wait_for()
+    fits = 'document.documentElement.scrollWidth <= window.innerWidth'
+    assert page.evaluate(fits), ('neural layout', width)
+    summary = json.loads((ROOT/'neural_metrics.json').read_text())['summary']
+    if width == 1400:
+        for group in ['all','MIMII','ToyADMOS','fan','pump','slider','valve','ToyCar','ToyConveyor']:
+            page.select_option('#cohort', group)
+            for model in ['blend','neural','linear']:
+                page.select_option('#mode', model)
+                for cutoff in ['80','90','95','99']:
+                    page.select_option('#cut', cutoff)
+                    actual = [int(x.replace(',','')) for x in page.locator('#matrix b').all_text_contents()]
+                    expected = summary[group][model+'_'+cutoff]
+                    assert actual == [expected[k] for k in ('tp','fn','fp','tn')], (group,model,cutoff)
+        print('Verified 108 neural comparison views')
+    page.locator('#select-fan').click()
+    page.locator('#reset').click()
+    assert page.locator('#cohort').input_value() == 'all'
+    assert page.locator('#cut').input_value() == '90'
+    page.locator('#tabScanner').click()
+    page.locator('#scanner').wait_for()
+    assert page.evaluate(fits), ('scanner layout', width)
+    for kind in (['fan','pump','slider','valve','ToyCar','ToyConveyor'] if width==1400 else ['pump']):
+        page.select_option('#kind', kind)
+        for button in ('healthy', 'fault'):
+            page.locator('#'+button).click()
+            page.locator('#outcome').wait_for()
+            assert page.locator('#answer').text_content() in ['Flagged', 'No alarm']
+            assert page.evaluate(fits), ('verdict layout', width, kind)
+    if width == 1400:
+        import io
+        import random
+        import wave
+        # File parser exercise only. Synthetic inputs never enter the published metrics.
+        fixture = io.BytesIO()
+        with wave.open(fixture, 'wb') as wav:
+            wav.setparams((1, 2, 16000, 0, 'NONE', 'NONE'))
+            wav.writeframes(random.Random(68).randbytes(320000))
+        page.select_option('#kind', 'pump')
+        audio = page.locator('#audio')
+        audio.set_input_files(dict(name='fixture.wav', mimeType='audio/wav', buffer=fixture.getvalue()))
+        page.get_by_text('fixture.wav', exact=True).wait_for()
+        page.locator('#outcome').wait_for()
+        assert page.locator('#answer').text_content() in ['Flagged', 'No alarm']
+        page.select_option('#sensitivity', '99')
+        assert page.locator('#answer').text_content() in ['Flagged', 'No alarm']
+        audio.set_input_files(dict(name='broken.wav', mimeType='audio/wav', buffer=b'invalid'))
+        page.get_by_text('Use a 16 kHz mono WAV in uncompressed 16-bit PCM format.', exact=True).wait_for()
+        assert page.locator('#outcome').is_hidden()
+        print('WAV upload, rescore and invalid-file checks passed')
+    page.locator('#tabResults').click()
+    page.locator('#benchmark').wait_for()
+    assert not errors,errors
+    print(f'{width}px neural view and browser inference passed')
+    page.close()
+
+
+
 if __name__ == '__main__':
+    import subprocess
+    subprocess.run(['node', str(ROOT/'check_export.mjs')], check=True)
     data = json.loads((ROOT/'evaluation.json').read_text())
     handler = partial(QuietHandler, directory=str(ROOT))
     with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright() as p:
@@ -56,6 +123,7 @@ if __name__ == '__main__':
         try:
             for width in (1400, 390, 320):
                 test_page(browser, f'http://127.0.0.1:{server.server_port}/', data, width)
+                test_neural(browser, f'http://127.0.0.1:{server.server_port}', width)
         finally:
             browser.close()
             server.shutdown()
