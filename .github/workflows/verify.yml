@@ -23,3 +23,10 @@ jobs:
           node --test engine.test.mjs
       - name: Reproduce all 144 per-clip detector results
         run: node benchmark.mjs --check
+      - name: Validate real-audio predictions and dashboard totals offline
+        run: python3 -m unittest test_real_audio
+      - name: Check all 72 dashboard views and mobile layouts in Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/report-ui"
+          "$RUNNER_TEMP/report-ui/bin/python" -m pip install --disable-pip-version-check playwright==1.55.0
+          "$RUNNER_TEMP/report-ui/bin/python" check_dashboard.py
