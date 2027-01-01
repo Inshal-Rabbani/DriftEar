@@ -20,7 +20,7 @@ def test_page(browser, origin, data, width):
     errors = []
     page.on('pageerror', lambda error: errors.append(error))
     page.goto(origin)
-    page.wait_for_function("document.querySelector('#eventname').textContent.includes('Event')")
+    page.get_by_role('heading', name='Event 01', exact=True).wait_for()
     fits = 'document.documentElement.scrollWidth <= window.innerWidth'
     assert page.evaluate(fits), ('lab layout', width)
     page.get_by_role('link', name='Results', exact=True).click()
