@@ -2,11 +2,12 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 import os
 from pathlib import Path
 import shutil
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parent
 
@@ -157,7 +158,7 @@ def test_import(browser, origin, width):
     file = page.locator('#file')
     def load(data):
         file.set_input_files(data)
-        page.wait_for_function("!document.getElementById('file').disabled")
+        expect(file).to_be_enabled(timeout=15000)
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), ('track layout',width)
     def fixture(seconds):
@@ -167,7 +168,7 @@ def test_import(browser, origin, width):
             wav.writeframes(random.Random(21).randbytes(32000*seconds))
         return dict(name=f'noise-{seconds}.wav',mimeType='audio/wav',buffer=raw.getvalue())
     def ready():
-        page.wait_for_function("!document.getElementById('file').disabled")
+        expect(file).to_be_enabled(timeout=15000)
     load(str(ROOT/'level-change.mp3'))
     page.get_by_text('level-change.mp3', exact=True).wait_for()
     page.locator('#changes button').first.wait_for()
@@ -175,7 +176,7 @@ def test_import(browser, origin, width):
     fits()
     snapshot(page,'audio-import',width)
     page.locator('#trackPlay').click()
-    page.wait_for_function("document.getElementById('original').currentTime > 0")
+    expect(page.locator('#where')).not_to_have_text(re.compile(r"^0:00\.0 /"))
     page.locator('#trackPlay').click()
     page.get_by_role('button',name='Play track',exact=True).wait_for()
     page.locator('#changes button').first.click()
@@ -223,7 +224,7 @@ def test_import(browser, origin, width):
         }""")
         for button in ['cancelMic','finishMic']:
             page.locator('#record').click()
-            page.wait_for_function("!document.getElementById('finishMic').disabled")
+            expect(page.locator('#finishMic')).to_be_enabled(timeout=15000)
             page.locator('#'+button).click()
             page.locator('#mic').wait_for(state='hidden')
             ready()
