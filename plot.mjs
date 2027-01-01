@@ -1,11 +1,11 @@
 import {limits, BANDS, DT} from './engine.mjs';
 
 export function coordinates(canvas) {
-  return {left:48,width:canvas.clientWidth - 60};
+  return {left:43,width:canvas.clientWidth - 48};
 }
 
-const palette = [[7,14,29],[21,36,74],[46,68,139],[49,136,182],
-                 [69,220,202],[205,246,207],[255,183,109],[255,104,75]];
+const palette = [[28,13,32],[52,25,54],[86,37,70],[133,49,73],
+                 [192,61,59],[245,89,38],[255,165,80],[255,241,202]];
 
 export function heatmap(frames) {
   const field = document.createElement('canvas');
@@ -35,56 +35,62 @@ export function plot(canvas,img,model,state,pos,duration) {
   const ctx=canvas.getContext('2d');
   ctx.setTransform(d,0,0,d,0,0);
   ctx.clearRect(0,0,w,h);
-  const top=8,mid=Math.round(h*.57),base=h-25,right=left+width;
+  const top=8,mid=Math.round(h*.625),base=h-26,right=left+width;
   const x=t=>left+width*t/duration;
   const {ratios,events}=state;
-  const max=Math.max(1.8,...ratios.slice(model.start))*1.10;
-  const y=v=>base-(base-mid-10)*Math.min(v,max)/max;
+  const max=Math.max(1.8,...ratios.slice(model.start))*1.14;
+  const y=v=>base-(base-mid-11)*Math.min(v,max)/max;
   const line=(a,b,c,e,col,l=1)=>{
     ctx.strokeStyle=col;ctx.lineWidth=l;ctx.beginPath();ctx.moveTo(a,b);
     ctx.lineTo(c,e);ctx.stroke();
   };
-  ctx.fillStyle='#081421';
-  ctx.fillRect(left,top,width,base-top);
   ctx.drawImage(img,left,top,width,mid-top);
-  ctx.font='11px ui-monospace,monospace';
+  ctx.font='11px "DM Mono",monospace';
   ctx.textBaseline='middle';
   ctx.textAlign='right';
-  for (const i of [48,39,30,20,10,0]){
+  for (const i of [48,39,30,20,10,0]) {
     const v=limits[i],py=mid-(mid-top)*i/BANDS;
-    ctx.fillStyle='#a4b8cd';
+    ctx.fillStyle='#675962';
     ctx.fillText(v>=1000?(v/1000).toFixed(1)+'k':v+'Hz',left-7,py);
-    line(left,py,right,py,'#c2ffff23');
+    line(left,py,right,py,'#ffffff28');
   }
-  const step=duration/(width<450?4:6);
-  for(let i=0;i<=(width<450?4:6);i++) {
-    const t=i*step;
-    line(x(t),top,x(t),base,'#cadaf825');
-    ctx.textAlign=i===0?'left':t>duration-.01?'right':'center';
-    ctx.fillStyle='#a4b8cd';
-    ctx.fillText((Number.isInteger(t)?t:t.toFixed(1))+'s',x(t),h-10);
+  const segments=width<430?4:6;
+  for(let i=0;i<=segments;i++) {
+    const t=i*duration/segments;
+    line(x(t),top,x(t),mid,'#fff3f12c');
+    line(x(t),mid,x(t),base,'#44273b19');
+    ctx.textAlign=i===0?'left':i===segments?'right':'center';
+    ctx.fillStyle='#675962';
+    ctx.fillText((Number.isInteger(t)?t:t.toFixed(1))+'s',x(t),h-9);
   }
-  ctx.fillStyle='#74fbd024';
-  ctx.fillRect(left,top,x(model.seconds)-left,base-top);
-  line(x(model.seconds),top,x(model.seconds),base,'#73f6cc',1.5);
-  ctx.setLineDash([4,4]);line(left,y(1),right,y(1),'#b4bdd1a0');ctx.setLineDash([]);
-  ctx.textAlign='right';ctx.fillStyle='#b4bdd1';
-  ctx.fillText('1×',left-7,y(1));
-  ctx.fillText('0',left-7,base);
+  const split=x(model.seconds);
+  ctx.fillStyle='#3922370c';ctx.fillRect(left,mid,split-left,base-mid);
+  line(left,top,split,top,'#30192e',4);
+  line(split,top,split,mid,'#fff4e0b0',1.4);
+  line(split,mid,split,base,'#665263');
+  line(left,base,right,base,'#d7cbcc');
+  ctx.setLineDash([3,4]);line(left,y(1),right,y(1),'#80687899');ctx.setLineDash([]);
+  ctx.textAlign='right';ctx.fillStyle='#675962';ctx.fillText('1×',left-7,y(1));ctx.fillText('0',left-7,base);
+  for (const e of events) {
+    const a=x(e.first*DT), b=x((e.last+2)*DT);
+    ctx.fillStyle='#f557211c';ctx.fillRect(a,mid,b-a,base-mid);
+    line(a,top,b,top,'#fc6029',4);
+    line(a,top,a,mid,'#ff9c6c80');line(b,top,b,mid,'#ff9c6c80');
+  }
   ctx.beginPath();
   for(let i=model.start;i<ratios.length;i++) {
     const point=[x((i+1)*DT),y(ratios[i])];
     if(i===model.start)ctx.moveTo(...point);else ctx.lineTo(...point);
   }
-  ctx.strokeStyle='#96acff';ctx.lineWidth=1.6;ctx.stroke();
+  ctx.strokeStyle='#392039';ctx.lineWidth=1.4;ctx.stroke();
+  ctx.lineTo(right,base);ctx.lineTo(x((model.start+1)*DT),base);ctx.closePath();
+  ctx.fillStyle='#3920390c';ctx.fill();
+  const cursor=x((pos+1)*DT);
+  line(cursor,top,cursor,mid,'#fff8f5',1.3);
+  line(cursor,mid,cursor,base,'#e44816',1.2);
   for (const e of events) {
-    const a=x(e.first*DT), b=x((e.last+2)*DT);
-    ctx.fillStyle='#ff965128';ctx.fillRect(a,top,b-a,base-top);
-    line(a,top,b,top,'#ffb077',3);
-    ctx.fillStyle='#ffaf7c';ctx.beginPath();
+    ctx.fillStyle='#ec4a16';ctx.beginPath();
     ctx.arc(x((e.peak+1)*DT),y(ratios[e.peak]),3.5,0,Math.PI*2);ctx.fill();
   }
-  const cursor=x((pos+1)*DT);
-  line(cursor,top,cursor,base,'#fff',1.5);
-  ctx.fillStyle='white';ctx.beginPath();ctx.arc(cursor,top,3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff8f5';ctx.beginPath();ctx.arc(cursor,top+3,3,0,Math.PI*2);ctx.fill();
 }

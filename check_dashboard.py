@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import shutil
 from threading import Thread
@@ -15,16 +16,38 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def snapshot(page, name, width):
+    """Opt in with DRIFTEAR_PREVIEWS to capture the same local examples tested in CI."""
+    folder = os.getenv('DRIFTEAR_PREVIEWS')
+    if not folder:
+        return
+    page.evaluate("document.fonts.ready")
+    target = Path(folder) / f'{name}-{width}.jpg'
+    target.parent.mkdir(exist_ok=True, parents=True)
+    page.screenshot(path=target, type='jpeg', quality=94, full_page=True)
+
+
 def test_page(browser, origin, data, width):
     page = browser.new_page(viewport={'width': width, 'height': 990}, reduced_motion='reduce')
     errors = []
     page.on('pageerror', lambda error: errors.append(error))
     page.goto(origin)
+    page.evaluate("document.fonts.ready")
     page.get_by_role('heading', name='Event 01', exact=True).wait_for()
     fits = 'document.documentElement.scrollWidth <= window.innerWidth'
+    snapshot(page, 'sound-lab', width)
     assert page.evaluate(fits), ('lab layout', width)
+    assert page.evaluate('''[...document.fonts].filter(f => f.status === "loaded")
+                         .map(f => f.family).length >= 4'''), 'Local typefaces failed to load'
+    page.locator('#events button').nth(1).click()
+    page.get_by_role('heading', name='Event 02', exact=True).wait_for()
+    page.locator('#events button').first.click()
+    assert page.locator('#events svg').count() == 3
     page.get_by_role('link', name='Results', exact=True).click()
+    page.locator('#benchmark').wait_for()
+    page.get_by_role('link', name='Original detector', exact=True).click()
     page.locator('#dashboard').wait_for()
+    snapshot(page, 'original', width)
     assert page.evaluate(fits), ('report layout', width)
     if width == 1400:
         for key, row in data.items():
@@ -55,6 +78,7 @@ def test_neural(browser, origin, width):
     page.goto(origin.rstrip('/')+'/neural.html')
     page.locator('#benchmark').wait_for()
     fits = 'document.documentElement.scrollWidth <= window.innerWidth'
+    snapshot(page, 'results', width)
     assert page.evaluate(fits), ('neural layout', width)
     summary = json.loads((ROOT/'neural_metrics.json').read_text())['summary']
     if width == 1400:
@@ -74,9 +98,11 @@ def test_neural(browser, origin, width):
     assert page.locator('#cut').input_value() == '90'
     page.locator('#tabScanner').click()
     page.locator('#scanner').wait_for()
+    snapshot(page, 'scanner', width)
     assert page.evaluate(fits), ('scanner layout', width)
     for kind in (['fan','pump','slider','valve','ToyCar','ToyConveyor'] if width==1400 else ['pump']):
         page.select_option('#kind', kind)
+        assert page.locator('#deviceArt svg').count() == 1
         for button in ('healthy', 'fault'):
             page.locator('#'+button).click()
             page.locator('#outcome').wait_for()

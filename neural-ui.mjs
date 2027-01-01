@@ -58,7 +58,7 @@ function compare() {
   $('miniStats').replaceChildren(...[['precision','Precision'],['f1','F1'],['auc','ROC AUC']].map(([k,name])=>{
     const cell=node('span',name);cell.append(node('b',k==='precision'?pct(r[k]):r[k].toFixed(3)));return cell;
   }));
-  put('tradeoff','Original → selected model. False alarms went from '+fmt(old.fp)+' to '+fmt(r.fp)+
+  put('tradeoff','False alarms went from '+fmt(old.fp)+' to '+fmt(r.fp)+
       '. Missed faults went from '+fmt(old.fn)+' to '+fmt(r.fn)+'. Changes above are in percentage points (pp).');
   $('operating').replaceChildren(...levels.map(p=>{
     const v=view[$('mode').value+'_'+p];
@@ -123,12 +123,42 @@ async function models(machine) {
   return cache.get(machine);
 }
 const duration=m=>m==='ToyCar'?11:10;
+// Line drawings identify the selected profile. They are independent of the measured scores.
+function drawProfile(kind) {
+  const repeat=(n,item)=>Array.from({length:n},(_,i)=>'<g transform="rotate('+(360*i/n)+')">'+item+'</g>').join('');
+  const ring=(r)=>'<circle r="'+r+'"/>';
+  const bolt='<circle cy="-72" r="2.3"/>';
+  const ink='<circle r="7" fill="currentColor"/>';
+  const accent='<circle r="4.5" fill="#ee4b16" stroke="none"/>';
+  const wheel='<circle r="23"/><circle r="15"/>'+repeat(5,'<path d="M0 -5V-15"/>')+ink+accent;
+  const drawings={
+    fan:'<rect x="-84" y="-84" width="168" height="168" rx="20"/>'+repeat(4,'<circle cx="70" cy="70" r="4"/>')+ring(77)+ring(73)+
+      repeat(7,'<path d="M-9 -18C-12 -37 -5 -68 22 -64Q46 -55 41 -42Q18 -40 11 -16Z" fill="#ede7e3"/>')+ring(20)+ring(16)+ink+accent,
+    pump:ring(78)+ring(71)+repeat(12,'<circle cy="-74.5" r="1.8"/>')+
+      repeat(9,'<path d="M0 -22C-28 -36 -39 -43 -32 -58M3 -22Q-22 -42 -15 -63"/>')+ring(66)+ring(22)+ring(14)+ink+accent,
+    valve:'<path d="M-89 -26H89V26H-89ZM-100 -36H-89V36H-100ZM89 -36H100V36H89Z"/><circle fill="#faf8f3" r="76"/>'+ring(69)+repeat(6,'<path d="M-5 -18L-8 -68H8L5 -18" fill="#eeeae6"/>')+ring(18)+ink+accent,
+    slider:'<rect x="-110" y="-48" width="220" height="96" rx="4"/><path d="M-110 -41H110M-110 41H110M-110 -15H110M-110 15H110"/>'+
+      repeat(2,'<circle cx="-94" cy="0" r="5"/><circle cx="-73" cy="0" r="5"/>')+
+      '<rect x="-53" y="-69" width="106" height="138" rx="6" fill="#faf8f3"/><path d="M-42 -69V69M42 -69V69M-28 -69V69M28 -69V69"/>'+repeat(4,'<circle cx="35" cy="35" r="4"/>')+ring(12)+accent,
+    ToyCar:'<path d="M-96 22H-111V-13L-78 -20L-49 -52H27L64 -19L99 -10L112 12V22H92M-42 22H39M-41 -43H-14V-18H-65ZM-6 -43H24L51 -18H-6ZM-12 -17V14H34M-2 -9H9"/><g transform="translate(-69 21)">'+wheel+'</g><g transform="translate(66 21)">'+wheel+'</g>',
+    ToyConveyor:'<path d="M-96 9H96A26 26 0 0 1 96 61H-96A26 26 0 0 1 -96 9ZM-71 61V78H-60V61M71 61V78H60V61M-45 8V-55H26V8M-19 -55V-35H0V-55M-36 -4H-23" />'+[-94,-47,0,47,94].map(x=>'<g transform="translate('+x+' 35) scale(.82)">'+wheel+'</g>').join('')
+  };
+  $('deviceArt').innerHTML='<svg viewBox="-155 -110 310 220" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+
+    '<g stroke="#a997a0" stroke-width=".8"><path stroke-dasharray="3 4" d="M-146 0H146M0 -105V105"/>'+
+    repeat(4,'<path d="M-95 -86V-95H-86"/>')+'</g>'+drawings[kind]+'</svg>';
+}
+
+
 function clearScan() {
-  token++; last=null; $('outcome').hidden=true;
+  token++; last=null;
+  $('standby').hidden=false;
+  $('scanStatus').classList.remove('error'); $('outcome').hidden=true;
   const m=$('kind').value, id=$('device').value;
   const [fit,scale,cal]=data.models[m].devices[id].counts;
-  put('trained',fmt(fit)+' fit  ·  '+fmt(scale)+' score scaling  ·  '+fmt(cal)+' cutoff calibration');
-  put('format',duration(m)+' s · 16 kHz mono · PCM16 WAV. Your audio stays on this device.');
+  put('deviceName',names[m]+' / '+id);
+  put('trained',fmt(fit)+' fit  ·  '+fmt(scale)+' scaling  ·  '+fmt(cal)+' calibration');
+  drawProfile(m);
+  put('format',duration(m)+' s · 16 kHz mono · PCM16');
   put('scanStatus','Select an example or open a matching WAV.');
 }
 function changeKind() {
@@ -151,6 +181,11 @@ function verdict() {
   $('views').replaceChildren(...['Frequency spectrum','Short bursts and variation','Repetition and rhythm'].map((label,i)=>{
     const e=node('div',label);e.append(node('b',result.parts[i].toFixed(2)));return e;
   }));
+  $('standby').hidden=true;
+  const lo=Math.min(0,result.score,t),hi=Math.max(0,result.score,t);
+  const scale=v=>(6+88*(v-lo)/Math.max(.001,hi-lo))+'%';
+  $('meterBar').style.width=scale(result.score);
+  $('meterLine').style.left=scale(t);
   $('outcome').hidden=false;
 }
 async function scan(label,file) {
@@ -172,10 +207,11 @@ async function scan(label,file) {
     const bank=await models(m);
     if(req!==token) return;
     last={result:predict(row,bank[id]),source,truth:label}; verdict();
-  } catch(err) { if(req===token) put('scanStatus',err.message); }
+  } catch(err) { if(req===token) { $('scanStatus').classList.add('error'); put('scanStatus',err.message); } }
 }
 function route() {
   const scanner=location.hash==='#scanner';
+  document.title='DriftEar · '+(scanner?'Machine scanner':'Model comparison');
   $('scanner').hidden=!scanner; $('benchmark').hidden=scanner;
   $(scanner?'tabScanner':'tabResults').setAttribute('aria-current','page');
   $(scanner?'tabResults':'tabScanner').removeAttribute('aria-current');
@@ -191,5 +227,11 @@ try {
     const file=e.target.files[0]; e.target.value='';
     if(file) scan(null,file);
   };
+  const drop=$('drop');
+  for(const ev of ['dragover','dragleave','drop']) drop.addEventListener(ev,e=>{
+    e.preventDefault();
+    drop.classList.toggle('over',ev==='dragover');
+    if(ev==='drop' && e.dataTransfer.files.length) scan(null,e.dataTransfer.files[0]);
+  });
   $('loading').hidden=true; route(); window.addEventListener('hashchange',route);
 } catch(err) { put('loading','Results unavailable. '+err.message); }

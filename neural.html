@@ -3,34 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#09131d">
+<meta name="theme-color" content="#faf8f3">
 <meta name="description" content="Compare DriftEar models on 10,868 real machine recordings and run the trained detector on your device.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<link rel="icon" type="image/svg+xml" href="driftear.svg">
+<link rel="preload" href="Fraunces_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <title>DriftEar · Neural screening</title>
-<link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="neural.css">
+<link rel="stylesheet" href="studio.css?v=41">
+<link rel="stylesheet" href="results.css?v=41">
+<link rel="stylesheet" href="neural.css?v=41">
 </head>
 <body>
-<header><nav>
- <a class="brand" href="./"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14v4M9 9v14M15 3v26M21 6v20M27 12v8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>DriftEar</a>
- <span class="tag">Machine audio &nbsp; / &nbsp; 03</span>
- <div><a href="./">Sound lab</a><a href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/NEURAL.md">Report ↗</a></div>
+<header><nav aria-label="Primary">
+ <a class="brand" href="./"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true">
+<g stroke-width="3.5" stroke-linecap="round" stroke="currentColor" transform="skewX(-11)">
+<path d="M7 14v5M13 8v16M19 3v26M25 7v18"/><path d="M31 12v8" stroke="#ec4a16"/>
+</g></svg>DriftEar</a>
+ <div class="sections">
+  <a id="tabLab" href="./">Sound lab</a>
+  <a id="tabScanner" href="neural.html#scanner">Scanner</a>
+  <a id="tabResults" href="neural.html#benchmark" aria-current="page">Results</a>
+ </div>
+ <a class="github" href="https://github.com/Inshal-Rabbani/DriftEar">GitHub <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
 </nav></header>
 <main>
-<section class="intro">
- <div><div class="eyebrow">DCASE 2020 &nbsp; / &nbsp; MIMII + ToyADMOS</div>
- <h1>Machine sound screening</h1>
- <p>Compare fault alarms on the same 10,868 recordings from 23 machines.</p></div>
- <div class="tabs"><a href="#benchmark" id="tabResults">Benchmark</a><a href="#scanner" id="tabScanner">Run a model</a></div>
-</section>
-<p id="loading" role="status">Reading test results…</p>
-<noscript>Enable JavaScript to use the scanner or read the linked report.</noscript>
+<p id="loading" role="status">Loading results…</p>
+<noscript><a href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/NEURAL.md">Read the full report</a></noscript>
 <div id="benchmark" hidden>
+ <section class="intro">
+  <div><h1>Results</h1><p>Compare models on 10,868 recordings from MIMII and ToyADMOS.</p></div>
+  <a class="textlink" href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/NEURAL.md">Read the report <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+ </section>
+ <div class="reportTabs" aria-label="Results views"><a href="neural.html#benchmark" aria-current="page">Model comparison</a><a href="results.html">Original detector</a></div>
  <div class="config" id="compare">
   <label>Recordings<select id="cohort"><option value="all">All machine types</option><option value="MIMII">MIMII · Industrial</option><option value="ToyADMOS">ToyADMOS · Miniature</option></select></label>
   <label>Model<select id="mode"><option value="blend">Deep ensemble</option><option value="neural">Neural only</option><option value="linear">Linear only</option></select></label>
   <label>Cutoff<select id="cut"><option value="80">P80 · More alerts</option><option value="90" selected>P90 · Default</option><option value="95">P95 · Fewer alerts</option><option value="99">P99 · Strict</option></select></label>
-  <label>Compare with<select id="baseline"><option value="opening">Original · Opening 4 s</option><option value="normal">Original · Normal clip</option></select></label>
+  <label>Compare with<select id="baseline"><option value="opening">Opening 4 s</option><option value="normal">Separate normal clip</option></select></label>
   <button id="reset">Reset</button>
  </div>
  <p id="population" role="status"></p>
@@ -39,54 +48,70 @@
   <section class="panel"><div class="row"><h2>Machine comparison</h2><label class="mini">Measure<select id="measure" aria-label="Measure"><option value="accuracy">Accuracy</option><option value="fpr">False alarms</option><option value="recall">Recall</option><option value="balanced_accuracy">Balanced accuracy</option></select></label></div>
   <div class="legend"><span>Original</span><span>Selected model</span></div>
   <div id="families"></div>
-  <p class="sub">Select a machine type to see its counts. Select it again for the full set. The bars always compare all six types.</p>
+  <p class="sub">Select a row to filter the outcomes. Select it again to clear.</p>
   </section>
-  <section class="panel"><div class="row"><h2>Decisions</h2><small id="which"></small></div>
+  <section class="panel"><div class="row"><h2>Detection outcomes</h2><small id="which"></small></div>
    <div id="matrix"></div><div id="miniStats"></div>
    <p class="sub" id="tradeoff"></p>
   </section>
  </div>
  <section class="panel levels">
-  <h2>What changes with the cutoff?</h2>
+  <h2>Cutoff comparison</h2>
   <p class="sub">Each device has its own cutoff. P90 places it near the 90th percentile of its normal calibration scores. The false alarm rate on new clips can differ.</p>
   <div class="tableWrap"><table><thead><tr><th>Cutoff</th><th>Accuracy</th><th>Recall</th><th>False alarms</th><th>Missed faults</th><th>F1</th></tr></thead><tbody id="operating"></tbody></table></div>
  </section>
  <p class="sub">These are whole-recording classifications on the labeled development test split. The new models use normal training data for a known device ID. The original sound lab detects changes over time. This benchmark treats any reported change as an alarm.</p>
- <div class="links"><a href="neural_predictions.csv" download>Predictions ↓</a><a href="neural_metrics.csv" download>Metrics ↓</a><a href="results.html?v=498af05">Original benchmark →</a></div>
+ <div class="links"><a href="neural_predictions.csv" download>Predictions ↓</a><a href="neural_metrics.csv" download>Metrics ↓</a><a href="results.html">Original detector →</a></div>
 </div>
 <div id="scanner" hidden>
- <div class="grid">
+ <section class="intro">
+  <div><h1>Machine scanner</h1><p>Check a recording against a trained machine profile.</p></div>
+  <a class="textlink" href="neural.html#benchmark">View test results <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+ </section>
+ <div class="config" id="scanControls">
+  <label>Machine<select id="kind"></select></label>
+  <label>Device<select id="device"></select></label>
+  <label>Alarm cutoff<select id="sensitivity"><option value="80">P80 · More alerts</option><option value="90" selected>P90 · Default</option><option value="95">P95 · Fewer alerts</option><option value="99">P99 · Strict</option></select></label>
+  <span class="modelName">Deep ensemble</span>
+ </div>
+ <div class="grid scanGrid">
   <section class="panel">
-   <h2>Choose a trained device</h2>
-   <p class="sub">The model expects the same machine ID and microphone conditions as its training clips. Use the sound lab for unfamiliar equipment.</p>
-   <div class="pair">
-    <label>Type<select id="kind"></select></label>
-    <label>Machine ID<select id="device"></select></label>
-   </div>
-   <label>Deep ensemble cutoff<select id="sensitivity"><option value="80">P80 · More alerts</option><option value="90" selected>P90 · Default</option><option value="95">P95 · Fewer alerts</option><option value="99">P99 · Strict</option></select></label>
-   <p id="trained" class="sub"></p>
-   <div class="divider">Test an example</div>
+   <h2>Recording</h2>
+   <p class="sub">Use the selected machine and recording setup. For other equipment, open the <a href="./">sound lab</a>.</p>
+   <label class="drop" id="drop">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
+    <b>Drop a WAV here or <u>browse</u></b>
+    <small id="format"></small>
+    <input type="file" id="audio" accept=".wav,audio/wav">
+   </label>
+   <h3>Try a test recording</h3>
    <div class="pair"><button id="healthy">Normal example</button><button id="fault">Anomalous example</button></div>
-   <p class="sub">The model runs on the saved features of the first test clip in each class. Examples include mistakes. No source audio is bundled.</p>
-   <div class="divider">Or check your recording</div>
-   <label class="upload">↑ &nbsp; Open a local WAV<input type="file" id="audio" accept=".wav,audio/wav"></label>
-   <p id="format" class="sub"></p>
+   <p class="sub">Each example uses the first test clip in its class. The model reads saved features, so you can check its mistakes too.</p>
   </section>
   <section class="panel verdict">
-   <div class="row"><h2>Screening result</h2><span class="light">On device</span></div>
-   <p class="sub" id="scanStatus" role="status">Select an example or open a matching WAV.</p>
+   <div class="row"><h2>Screening result</h2><small id="deviceName"></small></div>
+   <div id="standby">
+    <div id="deviceArt" aria-hidden="true"></div>
+    <p id="trained"></p>
+   </div>
+   <p id="scanStatus" role="status"></p>
    <div id="outcome" hidden>
     <strong id="answer"></strong>
-    <div class="numbers"><span>Score<b id="scoreNow"></b></span><span>Cutoff<b id="threshold"></b></span></div>
     <p class="sub" id="truth"></p>
-    <div class="divider">Reconstruction error</div>
+    <div class="numbers"><span>Score<b id="scoreNow"></b></span><span>Cutoff<b id="threshold"></b></span></div>
+    <div class="meter" aria-hidden="true"><i id="meterBar"></i><b id="meterLine"></b></div>
+    <h3>Reconstruction error</h3>
     <div id="views"></div>
-    <p class="sub">Each number shows how far the neural reconstruction error is from the median of a separate normal sample, in robust scale units. The ensemble also uses latent distance and a linear model.</p>
+    <details><summary>How to read the scores</summary>
+     <p class="sub">An alarm means the score exceeds the cutoff. The values above show how far neural reconstruction error is from a normal sample’s median, in robust scale units. The final score also uses latent distance and a linear model.</p>
+    </details>
    </div>
-   <p class="caution">An alarm is a reason to review the audio. A quiet result cannot certify that a machine is safe.</p>
   </section>
  </div>
+ <p class="caution">Review alarms against the original recording. A quiet result cannot certify that a machine is safe.</p>
 </div>
-<footer><a href="https://github.com/Inshal-Rabbani/DriftEar">Source code ↗</a><span>Local inference · 16 kHz mono · No audio uploads</span></footer>
-</main><script type="module" src="neural-ui.mjs"></script>
-</body></html>
+<footer><a href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/NEURAL.md">Model documentation ↗</a><span>Local processing · Audio stays on your device</span></footer>
+</main>
+<script type="module" src="neural-ui.mjs?v=41"></script>
+</body>
+</html>

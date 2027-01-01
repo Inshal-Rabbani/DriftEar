@@ -1,6 +1,6 @@
 import {DT,RATE,detect,explain,isolate} from './engine.mjs';
 import {scene} from './scenes.mjs';
-import {heatmap,plot,coordinates} from './plot.mjs';
+import {heatmap,plot,coordinates} from './plot.mjs?v=41';
 
 const $ = id => document.getElementById(id);
 const map=$('map'), marker=$('cursor'), ref=$('reference');
@@ -20,10 +20,9 @@ function stop() {
   if(source){source.onended=null;source.stop();source=null;}
   cancelAnimationFrame(raf);
   full=false;
-  $('play').textContent='▶  Play clip';
-  $('base').textContent='▶ Reference';
-  $('hear').textContent='▶ Selection';
-  $('solo').textContent='▷  Isolate added sound';
+  for(const [id,text] of Object.entries({play:'Play clip',base:'Reference',hear:'Selection',solo:'Isolate added sound'})){
+    $(id).textContent=text;$(id).removeAttribute('data-playing');
+  }
 }
 function load(samples) {
   stop();
@@ -72,10 +71,21 @@ function rescore() {
   $('count').textContent=events.length+' detected event'+(events.length===1?'':'s');
   const list=$('events');list.replaceChildren();
   if(!events.length) list.textContent='No sustained changes crossed the selected threshold. Try another sensitivity or detector.';
+  const peakMax=Math.max(1,...events.map(e=>analysis.ratios[e.peak]));
   events.forEach((e,i)=>{
     const b=document.createElement('button');
     b.className='event';
     b.innerHTML='<i>'+number(i+1)+'</i><span>'+range(e)+'<small>Peak at '+sec(e.peak+1)+'</small></span><b>'+score(e.peak)+'</b>';
+    // Each trace uses the same vertical scale as the other events in this clip.
+    const trace=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    const curve=document.createElementNS(trace.namespaceURI,'polyline');
+    trace.setAttribute('viewBox','0 0 72 30');trace.setAttribute('aria-hidden','true');
+    const samples=analysis.ratios.slice(e.first,e.last+1);
+    curve.setAttribute('points',samples.map((v,j)=>[(1+70*j/(samples.length-1)).toFixed(2),
+      (28-26*v/peakMax).toFixed(2)].join(',')).join(' '));
+    curve.setAttribute('stroke','currentColor');curve.setAttribute('stroke-width','1.45');
+    curve.setAttribute('fill','none');curve.setAttribute('stroke-linejoin','round');
+    trace.append(curve);b.lastElementChild.before(trace);
     b.onclick=()=>{stop();inspect(e.peak);};
     list.append(b);
   });
@@ -84,6 +94,7 @@ function rescore() {
 function move(i) {
   position=Math.min(frames.length-1,Math.max(0,Math.round(i)));
   marker.value=position;
+  marker.style.setProperty('--progress',(100*position/Math.max(1,Number(marker.max)))+'%');
   marker.setAttribute('aria-valuetext',sec(position+1));
   $('stamp').textContent=sec(position+1);
   draw();
@@ -98,7 +109,7 @@ function inspect(i) {
   $('eventname').textContent=inRef?'Reference':selection?'Event '+number(n+1):'Inspection';
   $('time').textContent=sec(position+1);
   $('score').textContent=inRef?'—':score(position);
-  $('score').style.color=selection?'#ffaf7c':'#72f0ce';
+  $('score').classList.toggle('active',Boolean(selection));
   const changes=explain(frames,model,position);
   $('bands').replaceChildren();
   for (const b of changes.slice(0,3)){
@@ -108,8 +119,8 @@ function inspect(i) {
       (100*b.z/Math.max(.01,changes[0].z))+'%"></i></div>';
     $('bands').append(row);
   }
-  $('explanation').textContent='Compared with the closest training frame at '+
-    sec(model.scores[position].nearest+1)+'. Bands ranked by change relative to reference variation.'+
+  $('explanation').textContent='Closest reference at '+
+    sec(model.scores[position].nearest+1)+'. Ranked by change relative to normal variation.'+
     (analysis.method==='rms'?' Volume alone sets this score.':'');
 }
 async function play(target) {
@@ -142,7 +153,7 @@ async function play(target) {
     const selected=selectedFrame;
     source.onended=()=>{stop();inspect(selected);};
     source.start(now,start,length);
-    $(target).textContent='■  Stop';
+    $(target).textContent='Stop';$(target).setAttribute('data-playing','');
     function tick(){
       if(!source)return;
       move((start+ctx.currentTime-now)/DT-1);
@@ -208,4 +219,5 @@ $('scene').onchange=()=>{
 marker.oninput=()=>{stop();inspect(+marker.value);};
 for (const id of ['play','base','hear','solo']) $(id).onclick=()=>play(id);
 new ResizeObserver(draw).observe(map);
+document.fonts.ready.then(draw);
 load(scene('fan',4).samples);

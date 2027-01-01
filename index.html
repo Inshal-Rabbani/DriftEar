@@ -3,68 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#09131d">
+<meta name="theme-color" content="#faf8f3">
 <meta name="description" content="Teach DriftEar a reference sound. Find unexpected changes with PCA and nearest neighbors, replay events and export a CSV, entirely in your browser.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:">
+<link rel="icon" type="image/svg+xml" href="driftear.svg">
+<link rel="preload" href="Fraunces_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <title>DriftEar · Acoustic change detection</title>
-<link rel="stylesheet" href="studio.css?v=3">
+<link rel="stylesheet" href="studio.css?v=41">
 </head>
 <body>
-<header><nav>
-  <a class="brand" href="./"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 14v4M9 9v14M15 3v26M21 6v20M27 12v8"/></g></svg>DriftEar</a>
-  <span class="tag">Acoustic lab &nbsp; / &nbsp; 01</span>
-  <div><a href="results.html?v=498af05">Results</a><a href="neural.html#scanner">Neural scanner</a></div>
+<header><nav aria-label="Primary">
+ <a class="brand" href="./"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true">
+<g stroke-width="3.5" stroke-linecap="round" stroke="currentColor" transform="skewX(-11)">
+<path d="M7 14v5M13 8v16M19 3v26M25 7v18"/><path d="M31 12v8" stroke="#ec4a16"/>
+</g></svg>DriftEar</a>
+ <div class="sections">
+  <a id="tabLab" href="./" aria-current="page">Sound lab</a>
+  <a id="tabScanner" href="neural.html#scanner">Scanner</a>
+  <a id="tabResults" href="neural.html#benchmark">Results</a>
+ </div>
+ <a class="github" href="https://github.com/Inshal-Rabbani/DriftEar">GitHub <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
 </nav></header>
 <main>
 <section class="intro">
-  <div><h1>Where did the sound change?</h1>
-  <p>Learn a reference sound, find unusual moments and listen to the difference.</p></div>
-  <div class="local"><label class="upload" for="file">↑ &nbsp; Open audio<input type="file" id="file" accept="audio/*"></label><small>5–90 s · Stays on this device</small></div>
+ <div><h1>Sound lab</h1><p>Compare unusual sounds with the start of your recording.</p></div>
+ <div class="local"><label class="upload main" for="file"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>Open audio<input type="file" id="file" accept="audio/*"></label>
+ <small>5–90 s · Processed locally</small></div>
 </section>
-<aside class="screening">
- <div><b>Screen a complete machine recording</b><span>23 trained device profiles · 10,868 test clips</span></div>
- <div><a href="neural.html">Compare models</a><a href="neural.html#scanner">Try the scanner →</a></div>
-</aside>
 <div class="config">
   <label>Recording<select id="scene"><option value="fan">Fan · synthetic</option><option value="belt">Belt · synthetic</option><option value="steady">Steady · control</option></select></label>
   <label>Reference<select id="reference"></select></label>
   <label>Detector<select id="model"><option value="hybrid">PCA + 3-NN</option><option value="pca">PCA only</option><option value="knn">3-NN only</option><option value="rms">Volume only</option></select></label>
   <label>Sensitivity<select id="sense"><option value=".01">Low · P99</option><option value=".025" selected>Normal · P97.5</option><option value=".10">High · P90</option></select></label>
-  <button id="export" disabled>↓ &nbsp; Export CSV</button>
+  <button id="export" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button>
 </div>
 <div id="notice" role="status">Fitting on the opening seconds…</div>
 <div class="workbench">
-<section class="panel plot">
-  <div class="row"><h2>Sound map</h2><small id="meta"></small></div>
-  <div class="key"><span>Reference</span><span>Unusual</span><span>Selected</span></div>
+ <section class="plot">
+  <div class="row"><h2>Spectrogram</h2><div class="key"><span>Reference</span><span>Event</span></div></div>
   <div class="timeline">
-    <canvas id="map" aria-label="Energy in 48 frequency bands and score divided by threshold. Use the position control to explore." role="img"></canvas>
-    <input type="range" min="0" max="100" id="cursor" value="0" aria-label="Inspection position" disabled>
+   <canvas id="map" aria-label="Spectrogram with anomaly scores. Use the time slider to inspect the recording." role="img"></canvas>
+   <input type="range" min="0" max="100" id="cursor" value="0" aria-label="Inspection position" disabled>
   </div>
   <div class="player">
-    <button class="main" id="play" disabled>▶ &nbsp; Play clip</button>
-    <output id="stamp">0.00 s</output>
-    <span>Click the map to inspect a moment</span>
+   <button class="audio" id="play" disabled>Play clip</button>
+   <output id="stamp">0.00 s</output><small id="meta"></small>
   </div>
-</section>
-<section class="panel detail">
+ </section>
+ <section class="detail">
   <div class="row"><h2 id="eventname">Inspector</h2><small id="time"></small></div>
   <div class="readout"><strong id="score">—</strong><span>of threshold</span></div>
-  <div class="buttons"><button id="hear" disabled>▶ Selection</button><button id="base" disabled>▶ Reference</button></div>
-  <button id="solo" disabled>▷  Isolate added sound</button>
-  <h3>Largest spectral changes</h3>
+  <div class="buttons"><button class="audio" id="hear" disabled>Selection</button><button class="audio" id="base" disabled>Reference</button></div>
+  <button class="audio" id="solo" disabled>Isolate added sound</button>
+  <h3>Largest frequency shifts</h3>
   <div id="bands"></div>
   <p id="explanation"></p>
-</section>
+ </section>
 </div>
-<section class="events"><div class="row"><h2 id="count">Detected events</h2><small>Choose a segment to inspect its peak</small></div><div id="events"></div></section>
+<section class="events">
+ <div class="row"><h2 id="count">Detected events</h2><small>Choose an event to inspect its peak</small></div>
+ <div id="events"></div>
+</section>
 <details id="method"><summary>Method, benchmark and limitations</summary>
 <div class="notes">
 <div><h3>What does it learn?</h3><p>Start with steady sound. The first 65% of the reference fits the model. A separate portion sets the threshold. PCA checks which frequency patterns the model cannot reconstruct. The nearest-neighbor model checks how far each frame lies from familiar examples.</p><p id="fit"></p></div>
 <div><h3>How should I read it?</h3><p>A score of 2× is twice the threshold. Three crossings close together form an event. A colored region can bridge up to two unflagged frames. The inspector compares frequency bands with the closest reference frame. The differences describe what changed, without identifying a cause. Isolate attenuates frequencies already common in the reference. It can introduce artifacts and cannot recreate missing sound.</p></div>
-<div><h3>How well does it work?</h3><p>For the original change detector, counting any event as a fault on 10,868 real machine clips yielded 45.3% accuracy. The default detector flagged 64.1% of normal clips. Its 0.979 frame F1 on generated sounds measures timing on a separate test.</p><a href="results.html?v=498af05">Explore the benchmark →</a></div>
+<div><h3>How well does it work?</h3><p>For the original change detector, counting any event as a fault on 10,868 real machine clips yielded 45.3% accuracy. The default detector flagged 64.1% of normal clips. Its 0.979 frame F1 on generated sounds measures timing on a separate test.</p><a href="results.html">Original detector results →</a></div>
 </div></details>
-<footer><a href="https://inshal-rabbani.github.io/">Inshal Raza Rabbani ↗</a><span>Local processing · 16 kHz mono · No account</span></footer>
+<footer><a href="https://inshal-rabbani.github.io/">Inshal Raza Rabbani ↗</a><span>16 kHz mono · Local processing</span></footer>
 </main>
-<script type="module" src="app.mjs"></script>
+<script type="module" src="app.mjs?v=41"></script>
 </body></html>

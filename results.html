@@ -3,27 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#09131d">
+<meta name="theme-color" content="#faf8f3">
 <meta name="description" content="Explore DriftEar’s real machine audio results, false alarms and missed anomalies by machine, reference and detector.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<link rel="icon" type="image/svg+xml" href="driftear.svg">
+<link rel="preload" href="Fraunces_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <title>DriftEar · Real audio results</title>
-<link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="results.css">
+<link rel="stylesheet" href="studio.css?v=41">
+<link rel="stylesheet" href="results.css?v=41">
 </head>
 <body>
-<header><nav>
-  <a class="brand" href="./"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14v4M9 9v14M15 3v26M21 6v20M27 12v8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>DriftEar</a>
-  <span class="tag">Evaluation &nbsp; / &nbsp; 02</span>
-  <div><a href="./">Acoustic lab</a><a href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/RESULTS.md">Report ↗</a></div>
+<header><nav aria-label="Primary">
+ <a class="brand" href="./"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true">
+<g stroke-width="3.5" stroke-linecap="round" stroke="currentColor" transform="skewX(-11)">
+<path d="M7 14v5M13 8v16M19 3v26M25 7v18"/><path d="M31 12v8" stroke="#ec4a16"/>
+</g></svg>DriftEar</a>
+ <div class="sections">
+  <a id="tabLab" href="./">Sound lab</a>
+  <a id="tabScanner" href="neural.html#scanner">Scanner</a>
+  <a id="tabResults" href="neural.html#benchmark" aria-current="page">Results</a>
+ </div>
+ <a class="github" href="https://github.com/Inshal-Rabbani/DriftEar">GitHub <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
 </nav></header>
 <main>
 <section class="intro">
- <div><h1>Original detector results</h1><p>How often does a sound change point to a machine fault? <a href="neural.html">Compare with the neural scanner →</a></p></div>
- <div class="edition">DCASE 2020 &nbsp; / &nbsp; TASK 2<br><small>Development set · Labeled test clips</small></div>
+ <div><h1>Results</h1><p>Original detector performance on MIMII and ToyADMOS recordings.</p></div>
+ <a class="textlink" href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/RESULTS.md">Read the report <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
 </section>
+<div class="reportTabs" aria-label="Results views"><a href="neural.html#benchmark">Model comparison</a><a href="results.html" aria-current="page">Original detector</a></div>
 <form class="config" id="controls">
  <label>Recordings<select id="group">
-  <option value="all">All six machine types</option>
+  <option value="all">All machine types</option>
   <optgroup label="Source dataset"><option value="MIMII">MIMII · Industrial</option><option value="ToyADMOS">ToyADMOS · Miniature</option></optgroup>
   <optgroup label="Machine type"><option value="fan">Fan</option><option value="pump">Pump</option><option value="slider">Slide rail</option><option value="valve">Valve</option><option value="ToyCar">Toy car</option><option value="ToyConveyor">Toy conveyor</option></optgroup>
  </select></label>
@@ -36,12 +46,12 @@
 <section class="scores" aria-label="Clip metrics">
  <div><h3>Accuracy</h3><strong id="acc"></strong><p id="correct"></p></div>
  <div><h3>Balanced accuracy</h3><strong id="ba"></strong><p>Equal weight per class</p></div>
- <div><h3>Anomalies flagged</h3><strong class="mint" id="recall"></strong><p id="caught"></p></div>
- <div><h3>False alarms</h3><strong class="orange" id="fpr"></strong><p id="false"></p></div>
+ <div><h3>Recall</h3><strong class="mint" id="recall"></strong><p id="caught"></p></div>
+ <div><h3>False alarm rate</h3><strong class="orange" id="fpr"></strong><p id="false"></p></div>
 </section>
 <div class="visuals">
  <section class="panel"><div class="row"><h2>Alarm rates by machine</h2><small>Choose a row to inspect</small></div>
- <div class="legend"><span>● &nbsp;Anomalous clips</span><span>● &nbsp;Normal clips</span></div>
+ <div class="legend"><span>Anomalous clips</span><span>Normal clips</span></div>
  <div id="rates"></div>
  <p class="note">Each bar shows the share of clips that triggered an event. A useful detector flags more anomalous clips than normal ones.</p>
  </section>
@@ -58,10 +68,10 @@
  <section class="panel"><div class="row"><h2>Ranking quality</h2><small id="auc"></small></div>
  <div class="curve">
  <svg viewBox="0 0 308 212" role="img" aria-label="ROC curve with a diagonal reference for random ranking">
-  <path d="M38 12H290V174H38ZM38 93H290M164 12V174" fill="none" stroke="#34485a"/>
-  <path d="M38 174L290 12" stroke="#adbdcb" stroke-dasharray="5 4"/>
+  <path d="M38 12H290V174H38ZM38 93H290M164 12V174" fill="none" stroke="#ddd5d4"/>
+  <path d="M38 174L290 12" stroke="#998f99" stroke-dasharray="5 4"/>
   <polyline id="roc" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.6"/>
-  <g fill="#c1d1df" text-anchor="middle" font-size="10"><text x="38" y="190">0</text><text x="164" y="190">0.5</text><text x="290" y="190">1</text><text x="164" y="207">False positive rate</text><text x="26" y="177">0</text><text x="26" y="96">0.5</text><text x="26" y="16">1</text><text transform="translate(10,93) rotate(-90)">Recall</text></g>
+  <g fill="#61515b" text-anchor="middle" font-size="10"><text x="38" y="190">0</text><text x="164" y="190">0.5</text><text x="290" y="190">1</text><text x="164" y="207">False positive rate</text><text x="26" y="177">0</text><text x="26" y="96">0.5</text><text x="26" y="16">1</text><text transform="translate(10,93) rotate(-90)">Recall</text></g>
  </svg>
  <p class="note">The ROC curve ranks clips by their 95th percentile score relative to the cutoff. AUC of 0.5 means random ranking. The matrix above uses the app’s event rule.</p>
  </div></section>
