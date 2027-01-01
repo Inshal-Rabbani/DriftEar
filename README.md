@@ -1,6 +1,6 @@
 # DriftEar
 
-[**Open the acoustic lab ↗**](https://inshal-rabbani.github.io/DriftEar/) · [Model](engine.mjs) · [Benchmark](#benchmark) · [Run locally](#run-locally)
+[**Open the acoustic lab ↗**](https://inshal-rabbani.github.io/DriftEar/) · [Model](engine.mjs) · [Real audio](#real-machine-recordings) · [Synthetic test](#benchmark) · [Run locally](#run-locally)
 
 A new whistle can be easy to hear while the volume stays almost flat. DriftEar learns the opening seconds of a recording, finds changes in its frequency pattern and lets you compare a flagged moment with a similar reference sound. Everything runs in the browser.
 
@@ -31,9 +31,21 @@ Audio stays in this tab. The app has no analytics, microphone access, API keys o
 
 The [worker](worker.mjs) runs the same model as the benchmark. [Plotting](plot.mjs), [audio controls](app.mjs) and [synthetic sources](scenes.mjs) are separate so the model can be tested without a browser.
 
+## Real machine recordings
+
+[**Explore the interactive dashboard ↗**](https://inshal-rabbani.github.io/DriftEar/results.html) · [Methods and results](RESULTS.md) · [Clip predictions](recordings.csv)
+
+The default detector classified **4,927 of 10,868 clips correctly (45.33%)** when an event counted as a fault alarm. Always predicting “anomalous” would score 50.32%. DriftEar flags changes worth listening to. These results show that using those flags to diagnose faults is unreliable.
+
+[![Alarm rates by machine type on real recordings](real_audio.png)](https://inshal-rabbani.github.io/DriftEar/results.html)
+
+The default setup caught **54.7% of anomalies** and flagged **64.1% of normal recordings**. The test covers 23 machine IDs from [MIMII and ToyADMOS](https://zenodo.org/records/3678171). Each recording has a single label. The exact timing of a change cannot be evaluated here.
+
+**Python analysis.** [Rebuild the dashboard or plot a WAV](RESULTS.md#rebuild-the-charts-with-python) with SciPy, NumPy, pandas, Matplotlib and scikit-learn. The scoring engine remains shared with the browser.
+
 ## Benchmark
 
-**Synthetic data only.** Can a spectral model find changes missed by a volume threshold? A real-world accuracy estimate would require recordings from independent devices and environments.
+**Synthetic timing test.** Can a spectral model find changes missed by a volume threshold?
 
 | Method | Precision | Recall | Frame F1 | False positive rate |
 | --- | ---: | ---: | ---: | ---: |

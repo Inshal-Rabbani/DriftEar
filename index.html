@@ -13,7 +13,7 @@
 <header><nav>
   <a class="brand" href="./"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 14v4M9 9v14M15 3v26M21 6v20M27 12v8"/></g></svg>DriftEar</a>
   <span class="tag">Acoustic lab &nbsp; / &nbsp; 01</span>
-  <div><a href="#method">How it works</a><a href="https://github.com/Inshal-Rabbani/DriftEar">GitHub ↗</a></div>
+  <div><a href="results.html">Results</a><a href="https://github.com/Inshal-Rabbani/DriftEar">GitHub ↗</a></div>
 </nav></header>
 <main>
 <section class="intro">
@@ -58,7 +58,7 @@
 <div class="notes">
 <div><h3>What does it learn?</h3><p>Start with steady sound. The first 65% of the reference fits the model. A separate portion sets the threshold. PCA checks which frequency patterns the model cannot reconstruct. The nearest-neighbor model checks how far each frame lies from familiar examples.</p><p id="fit"></p></div>
 <div><h3>How should I read it?</h3><p>A score of 2× is twice the threshold. Three crossings close together form an event. A colored region can bridge up to two unflagged frames. The inspector compares frequency bands with the closest reference frame. The differences describe what changed, without identifying a cause. Isolate attenuates frequencies already common in the reference. It can introduce artifacts and cannot recreate missing sound.</p></div>
-<div><h3>How well does it work?</h3><p>On 36 generated clips, PCA alone scored 0.981 frame F1, the combination 0.979 and the volume baseline 0.365. Real recordings may behave differently. A changing reference, silence or a volume shift can mislead the model.</p><a href="https://github.com/Inshal-Rabbani/DriftEar#benchmark">Review the benchmark ↗</a></div>
+<div><h3>How well does it work?</h3><p>On 10,868 real machine clips, counting any event as a fault yielded 45.3% accuracy. The default detector flagged 64.1% of normal clips. Its 0.979 frame F1 on generated sounds measures timing on a separate test.</p><a href="results.html">Explore the benchmark →</a></div>
 </div></details>
 <footer><a href="https://inshal-rabbani.github.io/">Inshal Raza Rabbani ↗</a><span>Local processing · 16 kHz mono · No account</span></footer>
 </main>

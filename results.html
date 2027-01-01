@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09131d">
+<meta name="description" content="Explore DriftEar’s real machine audio results, false alarms and missed anomalies by machine, reference and detector.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>DriftEar · Real audio results</title>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="results.css">
+</head>
+<body>
+<header><nav>
+  <a class="brand" href="./"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14v4M9 9v14M15 3v26M21 6v20M27 12v8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>DriftEar</a>
+  <span class="tag">Evaluation &nbsp; / &nbsp; 02</span>
+  <div><a href="./">Acoustic lab</a><a href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/RESULTS.md">Report ↗</a></div>
+</nav></header>
+<main>
+<section class="intro">
+ <div><h1>Real audio results</h1><p>How often does a sound change point to a machine fault?</p></div>
+ <div class="edition">DCASE 2020 &nbsp; / &nbsp; TASK 2<br><small>Development set · Labeled test clips</small></div>
+</section>
+<form class="config" id="controls">
+ <label>Recordings<select id="group">
+  <option value="all">All six machine types</option>
+  <optgroup label="Source dataset"><option value="MIMII">MIMII · Industrial</option><option value="ToyADMOS">ToyADMOS · Miniature</option></optgroup>
+  <optgroup label="Machine type"><option value="fan">Fan</option><option value="pump">Pump</option><option value="slider">Slide rail</option><option value="valve">Valve</option><option value="ToyCar">Toy car</option><option value="ToyConveyor">Toy conveyor</option></optgroup>
+ </select></label>
+ <label>Reference<select id="ref"><option value="opening">Opening 4 s · Default</option><option value="normal">Separate normal clip</option></select></label>
+ <label>Detector<select id="detector"><option value="hybrid">PCA + 3-NN</option><option value="pca">PCA only</option><option value="knn">3-NN only</option><option value="rms">Volume only</option></select></label>
+ <button type="reset">Reset</button>
+</form>
+<p id="status" role="status">Loading verified predictions…</p>
+<div id="dashboard" hidden>
+<section class="scores" aria-label="Clip metrics">
+ <div><h3>Accuracy</h3><strong id="acc"></strong><p id="correct"></p></div>
+ <div><h3>Balanced accuracy</h3><strong id="ba"></strong><p>Equal weight per class</p></div>
+ <div><h3>Anomalies flagged</h3><strong class="mint" id="recall"></strong><p id="caught"></p></div>
+ <div><h3>False alarms</h3><strong class="orange" id="fpr"></strong><p id="false"></p></div>
+</section>
+<div class="visuals">
+ <section class="panel"><div class="row"><h2>Alarm rates by machine</h2><small>Choose a row to inspect</small></div>
+ <div class="legend"><span>● &nbsp;Anomalous clips</span><span>● &nbsp;Normal clips</span></div>
+ <div id="rates"></div>
+ <p class="note">Each bar shows the share of clips that triggered an event. A useful detector flags more anomalous clips than normal ones.</p>
+ </section>
+ <section class="panel"><div class="row"><h2>Confusion matrix</h2><small id="subset"></small></div>
+ <table aria-label="Recording outcomes by actual condition and prediction">
+  <thead><tr><th scope="col">Actual</th><th scope="col">Alarm</th><th scope="col">No alarm</th></tr></thead>
+  <tbody><tr><th scope="row">Anomaly</th><td class="good"><b id="tp"></b>Detected</td><td class="bad"><b id="fn"></b>Missed</td></tr>
+  <tr><th scope="row">Normal</th><td class="bad"><b id="fp"></b>False alarm</td><td class="good"><b id="tn"></b>Correct</td></tr></tbody>
+ </table>
+ <p id="base" class="note"></p>
+ </section>
+</div>
+<div class="visuals lower">
+ <section class="panel"><div class="row"><h2>Ranking quality</h2><small id="auc"></small></div>
+ <div class="curve">
+ <svg viewBox="0 0 308 212" role="img" aria-label="ROC curve with a diagonal reference for random ranking">
+  <path d="M38 12H290V174H38ZM38 93H290M164 12V174" fill="none" stroke="#34485a"/>
+  <path d="M38 174L290 12" stroke="#adbdcb" stroke-dasharray="5 4"/>
+  <polyline id="roc" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.6"/>
+  <g fill="#c1d1df" text-anchor="middle" font-size="10"><text x="38" y="190">0</text><text x="164" y="190">0.5</text><text x="290" y="190">1</text><text x="164" y="207">False positive rate</text><text x="26" y="177">0</text><text x="26" y="96">0.5</text><text x="26" y="16">1</text><text transform="translate(10,93) rotate(-90)">Recall</text></g>
+ </svg>
+ <p class="note">The ROC curve ranks clips by their 95th percentile score relative to the cutoff. AUC of 0.5 means random ranking. The matrix above uses the app’s event rule.</p>
+ </div></section>
+ <section class="panel"><h2>How to read this test</h2>
+ <p class="note" id="protocol"></p>
+ <p class="note">One detected event counts as an alarm. Labels apply to whole recordings, so this measures fault screening. It cannot tell us how accurately a change was timed.</p>
+ <p class="note">The same machines appear in multiple recordings. Results on new equipment can differ.</p>
+ <div class="downloads"><a href="real_metrics.csv" download>Metrics ↓</a><a href="recordings.csv" download>Predictions ↓</a><a href="https://zenodo.org/records/3678171">Source ↗</a></div>
+ </section>
+</div>
+</div>
+<noscript><a href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/RESULTS.md">Read the complete benchmark report</a></noscript>
+<footer><a href="./">← Back to DriftEar</a><span>Analysis with Python · pandas · scikit-learn</span></footer>
+</main><script type="module" src="results.mjs"></script>
+</body></html>
