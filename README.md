@@ -4,6 +4,10 @@
 
 A new whistle can be easy to hear while the volume stays almost flat. DriftEar learns the opening seconds of a recording, finds changes in its frequency pattern and lets you compare a flagged moment with a similar reference sound. Everything runs in the browser.
 
+[![DriftEar showing three detected events and the strongest frequency changes in a synthetic fan recording](preview.jpg)](https://inshal-rabbani.github.io/DriftEar/)
+
+[![Model tests and benchmark](https://github.com/Inshal-Rabbani/DriftEar/actions/workflows/verify.yml/badge.svg)](https://github.com/Inshal-Rabbani/DriftEar/actions/workflows/verify.yml) · [How the model works](#what-the-model-learns) · [Known limits](#limitations-and-feedback)
+
 ## Try it in one minute
 
 1. Open **Fan**. Pick the first event and compare **Selection** with **Reference**.
@@ -57,6 +61,10 @@ python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open [localhost:8000](http://localhost:8000). Use a web server so the ES modules and worker load correctly. Run `node benchmark.mjs --write` only when intentionally regenerating the results.
+
+## Test the WAV import
+
+Run `python make_fixture.py` to create a separate eight-second PCM WAV with a 500 Hz reference and a 2.5 kHz tone from 5.20 to 6.90 seconds. Open the file in DriftEar with the default settings and export the CSV. The browser test identified one event spanning 5.15 to 6.94 seconds. The largest change at the peak was in the 2,500–2,688 Hz band. The display includes the full analysis windows, while CSV rows give frame centers. Small differences are possible across audio resamplers.
 
 ## Reading the export
 
