@@ -52,7 +52,15 @@ try {
     $('rates').append(row);
   }
   $('controls').onchange=update;
-  $('controls').onreset=()=>queueMicrotask(update);
+  $('controls').onreset = event => {
+    // The native reset fires before the browser restores each selection.
+    event.preventDefault();
+    for (const select of event.currentTarget.querySelectorAll('select')) {
+      select.selectedIndex = [...select.options].findIndex(o => o.defaultSelected);
+      if (select.selectedIndex < 0) select.selectedIndex = 0;
+    }
+    update();
+  };
   update();
 } catch {
   put('status','Could not load the results. Open the published report above or serve this directory over HTTP.');
