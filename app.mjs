@@ -1,5 +1,6 @@
-import {initImport} from './import.mjs?v=1';
+import {initImport} from './import.mjs?v=2';
 import {DT,RATE,detect,explain,isolate} from './engine.mjs';
+import {clock} from './track.mjs?v=2';
 import {scene} from './scenes.mjs';
 import {heatmap,plot,coordinates} from './plot.mjs?v=41';
 
@@ -43,7 +44,9 @@ function load(samples,offset=0) {
 }
 function refit(first=false) {
   stop();residual=null;ready(false);error('Learning the reference sound…');
-  worker.postMessage({audio:first?audio:undefined,seconds:+ref.value});
+  // Transferring just the excerpt avoids cloning a long track's entire backing buffer.
+  const input=first?audio.slice():undefined;
+  worker.postMessage({audio:input,seconds:+ref.value}, first?[input.buffer]:[]);
 }
 function failure(msg) {
   ready(false);$('scene').disabled=false;$('file').disabled=false;
@@ -59,6 +62,7 @@ function failure(msg) {
 worker.onmessage=({data})=>{
   if(data.error){failure(data.error);return;}
   ({model,frames}=data);
+  showDetail(true);
   if(!img)img=heatmap(frames);
   marker.max=frames.length-1;
   $('meta').textContent=duration().toFixed(1)+' s  ·  48 bands';
@@ -125,7 +129,8 @@ function inspect(i) {
       (100*b.z/Math.max(.01,changes[0].z))+'%"></i></div>';
     $('bands').append(row);
   }
-  $('explanation').textContent='Closest reference at '+
+  const atSource=startTime>0?'Track time '+clock(startTime+(position+1)*DT)+'. ':'';
+  $('explanation').textContent=atSource+'Closest reference at '+
     sec(model.scores[position].nearest+1)+'. Ranked by change relative to normal variation.'+
     (analysis.method==='rms'?' Volume alone sets this score.':'');
 }

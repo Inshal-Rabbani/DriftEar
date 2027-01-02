@@ -25,18 +25,18 @@ export function survey(samples) {
   const width = Math.min(2500, samples.length);
   const peaks = new Float32Array(width);
   let peak = 0, total = 0, quiet = 0, first = -1, slow = 0, fast = 0;
-  const rows = [];
+  const rows = [], levels = [];
   const a = 1 - Math.exp(-2 * Math.PI * 250 / RATE);
   const b = 1 - Math.exp(-2 * Math.PI * 2500 / RATE);
   for (let i=0; i<samples.length; i+=hop) {
     const end = Math.min(i+hop, samples.length), size = end-i;
-    let e=0, lo=0, mid=0, hi=0;
+    let e=0, lo=0, mid=0, hi=0, localPeak=0;
     for (let j=i; j<end; j++) {
       const x=samples[j], v=Math.abs(x);
       if (!Number.isFinite(v)) throw Error('Invalid audio samples.');
       const bin=Math.floor(j*width/samples.length);
       if (v>peaks[bin]) peaks[bin]=v;
-      if (v>peak) peak=v;
+      if (v>localPeak) localPeak=v;
       slow+=a*(x-slow);
       fast+=b*(x-fast);
       lo+=slow*slow;
@@ -44,8 +44,10 @@ export function survey(samples) {
       hi+=(x-fast)**2;
       e+=x*x;
     }
+    peak=Math.max(peak,localPeak);
     total+=e;
     const level=db(e/size);
+    levels.push({rms:level,peak:db(localPeak*localPeak),quiet:level < -50});
     if (level < -50) quiet+=size;
     if (first<0 && level > -65) first=i/RATE;
     // Floor very quiet bins so low-level codec noise does not dominate.
@@ -69,8 +71,21 @@ export function survey(samples) {
     if(markers.length===8) break;
   }
   markers.sort((x,y)=>x.time-y.time);
-  return {seconds,peaks,first:Math.max(0,first),markers,quiet:quiet/samples.length,
+  return {seconds,peaks,levels,first:Math.max(0,first),markers,quiet:quiet/samples.length,
           peak:db(peak*peak),rms:db(total/samples.length)};
+}
+
+// One row per measured window including a partial final window. A change
+// describes the boundary at the start of the row, not the previous row.
+export function trackCsv({levels,markers,seconds}) {
+  const changes=new Map(markers.map(m=>[Math.round(m.time*10),m]));
+  const lines=['start_seconds,end_seconds,rms_dbfs,peak_dbfs,quiet,change,level_delta_db,contrast_db'];
+  levels.forEach(({rms,peak,quiet},i)=>{
+    const m=changes.get(i);
+    lines.push([i/10,Math.min((i+1)/10,seconds),rms.toFixed(2),peak.toFixed(2),
+      Number(quiet),Number(!!m),m?.delta.toFixed(2)??'',m?.contrast.toFixed(2)??''].join(','));
+  });
+  return lines.join('\n')+'\n';
 }
 
 // Always keep the requested window in bounds, including near the end of a track.

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RATE } from './engine.mjs';
-import { clock, region, survey, pcmWav, checkDuration } from './track.mjs';
+import { clock, region, survey, pcmWav, checkDuration, trackCsv } from './track.mjs';
 
 test('Time display carries to the next minute at 60 seconds',()=>{
   assert.equal(clock(59.98),'1:00.0');
@@ -36,6 +36,19 @@ test('A sustained level change creates a marker but a constant signal does not',
 test('A spectral shift at constant RMS also gives a marker',()=>{
   const tone=Float32Array.from({length:12*RATE},(_,i)=>.25*Math.sin(2*Math.PI*(i<6*RATE?150:3500)*i/RATE));
   assert.ok(survey(tone).markers.some(m=>Math.abs(m.time-6)<.11&&Math.abs(m.delta)<.01));
+});
+test('Track CSV includes changes, quiet windows and the exact partial end time',()=>{
+  const samples=new Float32Array(RATE*4+17);
+  samples.fill(.5,RATE*2);
+  const [head,...rows]=trackCsv(survey(samples)).trim().split('\n').map(row=>row.split(','));
+  assert.equal(head.length,8);
+  assert.equal(rows.length,41);
+  assert.ok(rows.every(row=>row.length===head.length));
+  assert.deepEqual(rows[0],['0','0.1','-120.00','-120.00','1','0','','']);
+  assert.equal(rows[20][5],'1');
+  assert.ok(Number(rows[20][6])>0);
+  assert.equal(rows[20][2],'-6.02');
+  assert.equal(Number(rows.at(-1)[1]),samples.length/RATE);
 });
 test('Excerpt selection is bounded and PCM export preserves size and sign',()=>{
   const src=new Float32Array(RATE*150);

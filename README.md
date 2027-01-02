@@ -11,10 +11,12 @@ Open a song, drop in a voice note or record a sound. Jump to changes on a wavefo
 ## Explore a recording
 
 1. Choose **Open audio**, drag a file onto the page, or press **Record** to request microphone access. You can record for up to five minutes. Stop to analyze or cancel to discard. Use **Save original** before leaving the page to keep your recording.
-2. Play the original and seek on its waveform. Orange markers point to strong changes. Peak, RMS and quiet time describe the complete 16 kHz mono analysis mix.
-3. Select an excerpt length, seek and choose **Start at playhead**. The highlighted section feeds the spectrogram. Select an event to hear it or compare it with the reference. Save an excerpt as a mono WAV or export scores as CSV.
+2. Play the original and seek on its waveform. Orange markers point to strong changes. Peak, RMS and quiet time describe the complete 16 kHz mono analysis mix. **Track CSV** exports these levels and change markers for the entire file.
+3. Choose a shorter excerpt, seek and press **Start at playhead**. The highlighted section feeds the spectrogram. Select an event to hear it or compare it with the reference. Save an excerpt as a mono WAV or choose **Clip CSV** for detailed detection scores and timestamps.
 
 Files can run from 0.25 seconds to 15 minutes, up to 100 MiB. MP3, WAV, FLAC, M4A and other formats depend on the browser decoder. Shorter than five seconds, you get the overview and WAV export. The detailed detector needs 5–90 seconds with an audible start. Longer recordings open on a 60-second excerpt. Large compressed files may exceed available memory on phones.
+
+In **Track CSV**, each row represents 100 ms, with a shorter final row if needed. Levels have a −120 dBFS floor. Filter `change` to 1 to see the strongest transitions. The start time is the boundary, `level_delta_db` shows the signed change in level and `contrast_db` combines level and frequency changes.
 
 The [overview](track.mjs) compares the level and three frequency ranges before and after each 100 ms boundary, using up to 1.2 seconds on each side. It shows up to eight separated changes of at least 4 dB in the combined measure. Quiet time counts windows below −50 dBFS. A chorus or a pause can be a useful change. These markers do not diagnose faults, identify people or detect whether audio is AI-generated.
 

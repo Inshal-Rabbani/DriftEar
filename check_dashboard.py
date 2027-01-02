@@ -174,13 +174,25 @@ def test_import(browser, origin, width):
     page.locator('#changes button').first.wait_for()
     assert page.locator('#inspector').is_visible()
     fits()
+    assert page.locator('#useTime').is_hidden()
+    assert page.locator('#export').inner_text().strip() == 'Clip CSV'
     snapshot(page,'audio-import',width)
+    if width==1400:
+        with page.expect_download() as report:
+            page.locator('#saveTrack').click()
+        lines=report.value.path().read_text().splitlines()
+        assert lines[0].startswith('start_seconds,end_seconds,rms_dbfs')
+        assert len(lines) >= 81 and any(row.split(',')[5]=='1' for row in lines[1:])
     page.locator('#trackPlay').click()
     expect(page.locator('#where')).not_to_have_text(re.compile(r"^0:00\.0 /"))
     page.locator('#trackPlay').click()
     page.get_by_role('button',name='Play track',exact=True).wait_for()
     page.locator('#changes button').first.click()
     ready()
+    page.select_option('#length','5')
+    ready()
+    assert page.locator('#useTime').is_visible()
+    fits()
     if width==1400:
         load(fixture(112))
         assert page.locator('#length').input_value()=='60'
@@ -199,6 +211,7 @@ def test_import(browser, origin, width):
         print('112 second WAV, selection, WAV export and source-aligned CSV passed')
     load(fixture(2))
     assert page.locator('#inspector').is_hidden()
+    assert page.locator('#saveTrack').is_visible()
     assert 'shorter' in page.locator('#rangeInfo').inner_text()
     load(dict(name='broken.mp3',mimeType='audio/mpeg',buffer=b'broken'))
     page.locator('#importInfo.warning').wait_for()

@@ -54,5 +54,6 @@ body.overFile:after{position:fixed;inset:14px;z-index:10;border-radius:8px;conte
 @media(max-width:390px){
  #fileStats b{display:block;margin-left:0}#fileStats{gap:7px}
  .tools{gap:5px}#track .tools button{padding-inline:8px}#where{font-size:12px}
- #inspectTools label{font-size:12px}#inspectTools label select{max-width:100px}
+ #inspectTools label{font-size:12px}#inspectTools label select{max-width:132px}
+ #inspectTools:has(#useTime:not([hidden])) label select{max-width:100px;field-sizing:content;min-width:60px}
 }

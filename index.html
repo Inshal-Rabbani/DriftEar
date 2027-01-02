@@ -10,7 +10,7 @@
 <link rel="preload" href="Fraunces_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <title>DriftEar · Sound lab for music, speech and recordings</title>
 <link rel="stylesheet" href="studio.css?v=41">
-<link rel="stylesheet" href="import.css?v=1">
+<link rel="stylesheet" href="import.css?v=2">
 </head>
 <body>
 <header><nav aria-label="Primary">
@@ -46,7 +46,7 @@
 <section id="track" hidden aria-label="Full recording">
  <div class="row">
   <h2 id="filename"></h2>
-  <div class="tools"><button id="saveRecording" hidden>Save original</button><button id="saveWav">Save excerpt</button><button id="clearTrack">Remove</button></div>
+  <div class="tools"><button id="saveRecording" hidden>Save original</button><button id="saveTrack" title="Export levels and change markers across the entire recording">Track CSV</button><button id="saveWav">Save excerpt</button><button id="clearTrack">Remove</button></div>
  </div>
  <div id="fileStats"></div>
  <div class="waveBox">
@@ -68,7 +68,7 @@
   <label>Reference<select id="reference"></select></label>
   <label>Detector<select id="model"><option value="hybrid">PCA + 3-NN</option><option value="pca">PCA only</option><option value="knn">3-NN only</option><option value="rms">Volume only</option></select></label>
   <label>Sensitivity<select id="sense"><option value=".01">Low · P99</option><option value=".025" selected>Normal · P97.5</option><option value=".10">High · P90</option></select></label>
-  <button id="export" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button>
+  <button id="export" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span id="exportLabel">Export CSV</span></button>
 </div>
 <div id="notice" role="status">Fitting on the opening seconds…</div>
 <div class="workbench" id="inspector">
@@ -99,7 +99,7 @@
 </section>
 <details id="method"><summary>Audio guide, methods and limits</summary>
 <p class="audioHelp">Choose a file supported by your browser, or record up to five minutes with your microphone. Recording starts only after permission. The waveform covers the full file. Peak and RMS are measured in dBFS on the 16 kHz mono mix. Quiet time counts 100 ms windows below −50 dBFS. Change markers compare adjacent windows of up to 1.2 seconds, using overall level and three frequency ranges. They may mark intended changes such as pauses and chorus entrances.</p>
-<p class="audioHelp">Seek on the waveform and choose <b>Start at playhead</b> for a detailed excerpt of up to 90 seconds. Near the end, the excerpt shifts back to fit. Clips under five seconds have a waveform and level measurements only. Excerpt times in the sound map are relative. CSV rows also include time in the full recording. Saved excerpts are 16 kHz mono WAV files. Download a microphone recording before leaving the page to keep it.</p>
+<p class="audioHelp">Choose a shorter excerpt, seek on the waveform and press <b>Start at playhead</b> to inspect up to 90 seconds. Near the end, the excerpt shifts back to fit. Clips under five seconds support playback, measurements and export. <b>Track CSV</b> covers the entire recording in 100 ms steps. <b>Clip CSV</b> gives detailed scores with both clip and track times. Saved excerpts are 16 kHz mono WAV files. Download a microphone recording before leaving the page to keep it.</p>
 <div class="notes">
 <div><h3>What does it learn?</h3><p>Start with steady sound. The first 65% of the reference fits the model. A separate portion sets the threshold. PCA checks which frequency patterns the model cannot reconstruct. The nearest-neighbor model checks how far each frame lies from familiar examples.</p><p id="fit"></p></div>
 <div><h3>How should I read it?</h3><p>A score of 2× is twice the threshold. Three crossings close together form an event. A colored region can bridge up to two unflagged frames. The inspector compares frequency bands with the closest reference frame. The differences describe what changed, without identifying a cause. Isolate attenuates frequencies already common in the reference. It can introduce artifacts and cannot recreate missing sound.</p></div>
@@ -107,5 +107,5 @@
 </div></details>
 <footer><a href="https://inshal-rabbani.github.io/">Inshal Raza Rabbani ↗</a><span>Local analysis · No audio uploads</span></footer>
 </main>
-<script type="module" src="app.mjs?v=51"></script>
+<script type="module" src="app.mjs?v=52"></script>
 </body></html>

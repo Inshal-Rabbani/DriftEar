@@ -1,5 +1,5 @@
 import { RATE } from './engine.mjs';
-import { checkDuration, clock, maxBytes, maxSeconds, pcmWav, region, survey } from './track.mjs';
+import { checkDuration, clock, maxBytes, maxSeconds, pcmWav, region, survey, trackCsv } from './track.mjs?v=2';
 
 const $ = id => document.getElementById(id);
 const formatDb = x => x<=-120 ? '−∞' : x.toFixed(1);
@@ -49,12 +49,13 @@ function clearTrack() {
   player.removeAttribute('src');player.load();
   if(current) URL.revokeObjectURL(current.url);
   current=null;
+  $('exportLabel').textContent='Export CSV';
   $('track').hidden=true;$('dropTrack').hidden=false;
   $('local')?.remove();$('changes').replaceChildren();$('file').value='';
   feedback('');
 }
 function setControls(locked) {
-  for(const k of ['record','file','clearTrack','length','useTime','saveWav','trackPlay','seek']) $(k).disabled=locked;
+  for(const k of ['record','file','clearTrack','length','useTime','saveTrack','saveWav','trackPlay','seek']) $(k).disabled=locked;
   for(const b of $('changes').querySelectorAll('button'))b.disabled=locked;
 }
 function endTracks(stream) {
@@ -77,7 +78,8 @@ export function initImport(lab) {
     $('rangeInfo').textContent=info.seconds<5?
       'This clip is shorter than 5 seconds. Playback, level readings and WAV export are available.':
       'Inspecting '+start+' – '+end+' below. Spectrogram times start at zero for this excerpt.';
-    $('inspectTools').hidden=info.seconds<5;
+    $('inspectTools').hidden=length.options.length<2;
+    $('useTime').hidden=part.samples.length===samples.length;
     $('saveWav').textContent=part.samples.length===samples.length?'Save WAV':'Save excerpt';
     $('saveWav').title='Download this excerpt as a 16 kHz mono WAV';
     refresh();
@@ -92,6 +94,8 @@ export function initImport(lab) {
     refresh();
   }
   function chooseMarker(time) {
+    // A full-track marker only moves the playhead, leaving reference settings intact.
+    if(current.part.samples.length===current.samples.length){seekTo(time);return;}
     const context=Math.min(6,Number(length.value)*.5);
     seekTo(time);
     excerpt(Math.max(0,time-context));
@@ -99,6 +103,7 @@ export function initImport(lab) {
   function showTrack(samples,info,file,url,recording) {
     clearTrack();
     current={samples,info,file,url};
+    $('exportLabel').textContent='Clip CSV';
     $('filename').textContent=file.name;
     $('track').hidden=false;$('dropTrack').hidden=true;
     const stats=[
@@ -189,6 +194,11 @@ export function initImport(lab) {
     const link=document.createElement('a');
     link.href=url;link.download=name;link.click();
   }
+  $('saveTrack').onclick=()=>{
+    const url=URL.createObjectURL(new Blob([trackCsv(current.info)],{type:'text/csv;charset=utf-8'}));
+    save(url,'driftear-track.csv');
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+  };
   $('saveWav').onclick=()=>{
     const url=URL.createObjectURL(new Blob([pcmWav(current.part.samples)],{type:'audio/wav'}));
     save(url,'driftear-'+current.part.start.toFixed(2)+'s.wav');
