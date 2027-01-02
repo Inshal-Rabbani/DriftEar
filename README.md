@@ -8,6 +8,20 @@ Open a song, drop in a voice note or record a sound. Jump to changes on a wavefo
 
 [![Model tests and benchmark](https://github.com/Inshal-Rabbani/DriftEar/actions/workflows/verify.yml/badge.svg)](https://github.com/Inshal-Rabbani/DriftEar/actions/workflows/verify.yml) · [How the model works](#what-the-model-learns) · [Known limits](#limitations-and-feedback)
 
+## Songs, speech and everyday sounds
+
+[**Explore the sound lab test ↗**](https://inshal-rabbani.github.io/DriftEar/listening.html) · [Method and limits](LISTENING.md) · [Trial timestamps](listening_trials.csv) · [Source recordings](listening_sources.csv)
+
+The sound lab scored **78.45% balanced accuracy** on timed edits in five-second clips. It flagged 5,234 of 7,173 edit attempts within 0.30 seconds and 384 of 2,391 matching unedited windows. Another 67 recordings began too quietly to score.
+
+| Audio | Scored / tested | Balanced accuracy | Edits detected | Control flags |
+|---|---:|---:|---:|---:|
+| Archival songs | 58 / 58 | 82.76% | 89.66% | 24.14% |
+| Read speech | 400 / 400 | 75.50% | 60.50% | 9.50% |
+| Environmental sounds | 1,933 / 2,000 | 78.94% | 75.05% | 17.18% |
+
+The test uses a source switch, a 12 dB drop and a brief mute in real recordings. Some edits fell in silence. Excluding the 511 attempts that changed no samples and their matched controls yields 80.64%. Natural changes can also trigger flags. Use the timestamps to decide where to listen.
+
 ## Explore a recording
 
 1. Choose **Open audio**, drag a file onto the page, or press **Record** to request microphone access. You can record for up to five minutes. Stop to analyze or cancel to discard. Use **Save original** before leaving the page to keep your recording.

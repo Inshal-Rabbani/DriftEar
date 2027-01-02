@@ -252,8 +252,44 @@ def test_import(browser, origin, width):
 
 
 
+def test_listening(browser, origin, width):
+    import csv
+    page=browser.new_page(viewport={'width':width,'height':990})
+    page.set_default_timeout(9000)
+    errors=[]
+    page.on('pageerror', lambda error: errors.append(error))
+    page.goto(origin+'/listening.html')
+    expect(page.locator('#ba')).to_have_text('78.45%')
+    snapshot(page,'listening',width)
+    fits='document.documentElement.scrollWidth <= window.innerWidth'
+    assert page.evaluate(fits)
+    page.get_by_role('button',name=re.compile('^Speech')).click()
+    expect(page.locator('#used')).to_have_text('400')
+    page.select_option('#group','sound')
+    page.select_option('#length','10')
+    expect(page.locator('#used')).to_have_text('394')
+    assert page.locator('#group').input_value()=='pooled'
+    if width==1400:
+        with (ROOT/'listening_metrics.csv').open() as f:
+            rows=list(csv.DictReader(f))
+        for r in rows:
+            page.select_option('#length',r['seconds'])
+            page.select_option('#which',r['detector'])
+            page.select_option('#window',r['tolerance'])
+            page.select_option('#group',r['domain'])
+            for field,key in [('ba','balanced'),('hits','recall'),('fp','control_rate')]:
+                value=float(page.locator('#'+field).inner_text().rstrip('%'))
+                assert abs(value-100*float(r[key]))<.00501
+        print('Checked all',len(rows),'sound lab result views')
+    assert page.evaluate(fits)
+    assert not errors, errors
+    page.close()
+
+
 if __name__ == '__main__':
     import subprocess
+    import sys
+    subprocess.run([sys.executable,str(ROOT/'listening_report.py'),str(ROOT),'--check'],check=True)
     subprocess.run(['node', '--test', str(ROOT/'track.test.mjs')], check=True)
     subprocess.run(['node', str(ROOT/'check_export.mjs')], check=True)
     data = json.loads((ROOT/'evaluation.json').read_text())
@@ -267,6 +303,7 @@ if __name__ == '__main__':
                 test_page(browser, f'http://127.0.0.1:{server.server_port}/', data, width)
                 test_neural(browser, f'http://127.0.0.1:{server.server_port}', width)
             for width in (1400,390,320):
+                test_listening(browser, f'http://127.0.0.1:{server.server_port}', width)
                 test_import(browser, f'http://127.0.0.1:{server.server_port}/', width)
         finally:
             browser.close()

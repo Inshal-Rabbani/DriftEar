@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf8f3">
+<meta name="description" content="Explore timed changes on real songs, read speech and everyday sounds. Compare the detailed detector and waveform markers.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<link rel="icon" type="image/svg+xml" href="driftear.svg">
+<link rel="preload" href="Fraunces_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<title>DriftEar · Sound lab test</title>
+<link rel="stylesheet" href="studio.css?v=41">
+<link rel="stylesheet" href="results.css?v=41">
+<link rel="stylesheet" href="listening.css?v=1">
+</head>
+<body>
+<header><nav aria-label="Primary">
+ <a class="brand" href="./"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true">
+<g stroke-width="3.5" stroke-linecap="round" stroke="currentColor" transform="skewX(-11)">
+<path d="M7 14v5M13 8v16M19 3v26M25 7v18"/><path d="M31 12v8" stroke="#ec4a16"/>
+</g></svg>DriftEar</a>
+ <div class="sections">
+  <a id="tabLab" href="./">Sound lab</a>
+  <a id="tabScanner" href="neural.html#scanner">Scanner</a>
+  <a id="tabResults" href="neural.html#benchmark" aria-current="page">Results</a>
+ </div>
+ <a class="github" href="https://github.com/Inshal-Rabbani/DriftEar">GitHub <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+</nav></header>
+<main>
+ <section class="intro">
+  <div><h1>Sound lab test</h1><p>How often does DriftEar find an edit in a real recording?</p></div>
+  <a class="textlink" href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/LISTENING.md">Read the study ↗</a>
+ </section>
+ <div class="reportTabs" aria-label="Results views"><a href="neural.html#benchmark">Model comparison</a><a href="results.html">Original detector</a><a href="listening.html" aria-current="page">Sound lab test</a></div>
+ <section id="options" aria-label="Test settings">
+  <label>Detector<select id="which"><option value="event">PCA + 3-NN</option><option value="marker">Waveform markers</option></select></label>
+  <label>Clip length<select id="length"><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
+  <label>Timing window<select id="window"><option value="0.30">±0.30 seconds</option><option value="0.15">±0.15 seconds</option><option value="0.50">±0.50 seconds</option><option value="any">Anywhere in clip</option></select></label>
+  <label>Audio<select id="group"><option value="pooled">All available</option><option value="song">Songs</option><option value="speech">Speech</option><option value="sound">Everyday sounds</option></select></label>
+ </section>
+ <p role="status" id="status">Loading test results…</p>
+ <noscript><a href="https://github.com/Inshal-Rabbani/DriftEar/blob/main/LISTENING.md">View results without JavaScript</a></noscript>
+ <div id="values" hidden>
+  <div class="scores" aria-live="polite">
+   <div><h3>Balanced accuracy</h3><strong id="ba"></strong><p>Equal weight to edits and controls</p></div>
+   <div><h3>Edits detected</h3><strong id="hits"></strong><p id="hitCount"></p></div>
+   <div><h3>Control flags</h3><strong id="fp"></strong><p id="flagCount"></p></div>
+   <div><h3>Recordings scored</h3><strong id="used"></strong><p id="coverage"></p></div>
+  </div>
+  <div class="visuals">
+   <section class="panel"><h2>Balanced accuracy by audio</h2><p class="sub">Select a row to inspect its results.</p><div id="groups"></div></section>
+   <section class="panel"><h2>Detection by edit</h2><p class="sub">Share of applied edits flagged.</p><div id="edits"></div></section>
+  </div>
+  <section class="finding"><h2>What changed?</h2><p id="story"></p><p id="paired"></p></section>
+ </div>
+ <details><summary>How to read these numbers</summary>
+  <p>Each original excerpt has three edited copies. The source changes to another song, speaker or sound class, the volume drops by 12 dB, or the audio briefly mutes for 400 ms. These are controlled edits in real recordings. Natural changes, genre and identity are unlabelled.</p>
+  <p>The test counts an event start or waveform marker inside the chosen window. The same rule applies to the original. A control flag can be a real pause or change. Balanced accuracy averages the share of edits detected and the share of controls left clear.</p>
+  <p>All attempts stay in these figures. Of 7,173 scored edits in the five-second test, 511 changed no samples. Excluding those and their matched controls gives 80.64% balanced accuracy for PCA + 3-NN at ±0.30 s. The 10-second study reuses eligible sources and has no ESC-50 clips. The machine scanner has its own benchmark.</p>
+ </details>
+ <div class="files"><a href="listening_metrics.csv" download>Summary CSV ↓</a><a href="listening_trials.csv" download>Trial results ↓</a><a href="listening_sources.csv" download>Source list ↓</a></div>
+ <footer><a href="./">← Open the sound lab</a><span>National Jukebox · LibriSpeech · ESC-50</span></footer>
+</main>
+<script type="module" src="listening-ui.mjs"></script>
+</body></html>

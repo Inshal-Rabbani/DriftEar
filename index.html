@@ -103,7 +103,7 @@
 <div class="notes">
 <div><h3>What does it learn?</h3><p>Start with steady sound. The first 65% of the reference fits the model. A separate portion sets the threshold. PCA checks which frequency patterns the model cannot reconstruct. The nearest-neighbor model checks how far each frame lies from familiar examples.</p><p id="fit"></p></div>
 <div><h3>How should I read it?</h3><p>A score of 2× is twice the threshold. Three crossings close together form an event. A colored region can bridge up to two unflagged frames. The inspector compares frequency bands with the closest reference frame. The differences describe what changed, without identifying a cause. Isolate attenuates frequencies already common in the reference. It can introduce artifacts and cannot recreate missing sound.</p></div>
-<div><h3>How well does it work?</h3><p>For the original change detector, counting any event as a fault on 10,868 real machine clips yielded 45.3% accuracy. The default detector flagged 64.1% of normal clips. Its 0.979 frame F1 on generated sounds measures timing on a separate test.</p><a href="results.html">Original detector results →</a></div>
+<div><h3>How well does it work?</h3><p>Across 2,391 usable five-second recordings, the detector found 72.97% of timed edits within 0.3 seconds. It also flagged 16.06% of matching unedited windows. Another 67 recordings began too quietly to score. The machine scanner uses a separate model.</p><a href="listening.html">Songs, speech and sounds →</a></div>
 </div></details>
 <footer><a href="https://inshal-rabbani.github.io/">Inshal Raza Rabbani ↗</a><span>Local analysis · No audio uploads</span></footer>
 </main>
